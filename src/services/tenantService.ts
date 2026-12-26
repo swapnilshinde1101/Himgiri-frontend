@@ -35,7 +35,7 @@ export const tenantService = {
 
     const { data } = await api.get<ApiResponse<PublicTenantInfo>>(
       `/public/tenants/resolve?${query.toString()}`,
-      { skipGlobalToast: true, skipAuthRefresh: true, skipTenantHeader: true } as any
+      { skipGlobalToast: true, skipAuthRefresh: true, skipTenantHeader: true }
     );
     if (data.statusCode !== 200 || !data.data) {
       throw new Error(data.message || 'Store not found.');

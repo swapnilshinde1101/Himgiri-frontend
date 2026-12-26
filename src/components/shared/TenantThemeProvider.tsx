@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import axios from 'axios';
 import { useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
 import { Store, ShieldAlert } from 'lucide-react';
@@ -66,9 +67,9 @@ export default function TenantThemeProvider({ children }: TenantThemeProviderPro
         root.style.setProperty('--tenant-primary', tenant.branding.primaryColor || '#0F172A');
         root.style.setProperty('--tenant-secondary', tenant.branding.secondaryColor || '#4F46E5');
         root.style.setProperty('--tenant-accent', tenant.branding.accentColor || '#10B981');
-      } catch (err: any) {
+      } catch (err: unknown) {
         if (cancelled) return;
-        const status = err?.response?.status;
+        const status = axios.isAxiosError(err) ? err.response?.status : undefined;
         if (status === 403) {
           setStorefrontStatus('suspended');
         } else {

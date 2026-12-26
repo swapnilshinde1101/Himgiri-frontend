@@ -19,6 +19,7 @@ import { useAuthStore } from '../../store/authStore';
 import type { OrganizationStatus, PlatformTenantSummary } from '../../types';
 import Button from '../../components/shared/Button';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
+import ActionModal from '../../components/shared/ActionModal';
 import CreateTenantModal from './CreateTenantModal';
 
 const STATUS_BADGE: Record<OrganizationStatus, string> = {
@@ -32,6 +33,10 @@ export default function PlatformTenantsPage() {
   const navigate = useNavigate();
   const switchSession = useAuthStore((s) => s.switchSession);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [pendingStatusChange, setPendingStatusChange] = useState<{
+    tenant: PlatformTenantSummary;
+    nextStatus: OrganizationStatus;
+  } | null>(null);
 
   const { data: tenants = [], isLoading } = useQuery({
     queryKey: ['platform-tenants'],
@@ -176,7 +181,7 @@ export default function PlatformTenantsPage() {
 
               {tenant.status === 'Suspended' ? (
                 <button
-                  onClick={() => statusMutation.mutate({ id: tenant.id, status: 'Active' })}
+                  onClick={() => setPendingStatusChange({ tenant, nextStatus: 'Active' })}
                   className="ml-auto inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 rounded-xl transition-colors"
                 >
                   <PlayCircle className="h-3.5 w-3.5" />
@@ -184,7 +189,7 @@ export default function PlatformTenantsPage() {
                 </button>
               ) : (
                 <button
-                  onClick={() => statusMutation.mutate({ id: tenant.id, status: 'Suspended' })}
+                  onClick={() => setPendingStatusChange({ tenant, nextStatus: 'Suspended' })}
                   className="ml-auto inline-flex items-center gap-1.5 text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-xl transition-colors"
                 >
                   <PauseCircle className="h-3.5 w-3.5" />
@@ -203,6 +208,31 @@ export default function PlatformTenantsPage() {
           setIsCreateOpen(false);
           qc.invalidateQueries({ queryKey: ['platform-tenants'] });
         }}
+      />
+
+      <ActionModal
+        isOpen={!!pendingStatusChange}
+        onClose={() => setPendingStatusChange(null)}
+        onConfirm={() => {
+          if (!pendingStatusChange) return;
+          statusMutation.mutate({
+            id: pendingStatusChange.tenant.id,
+            status: pendingStatusChange.nextStatus,
+          });
+          setPendingStatusChange(null);
+        }}
+        variant={pendingStatusChange?.nextStatus === 'Suspended' ? 'warning' : 'success'}
+        title={
+          pendingStatusChange?.nextStatus === 'Suspended'
+            ? `Suspend ${pendingStatusChange?.tenant.name}?`
+            : `Activate ${pendingStatusChange?.tenant.name}?`
+        }
+        message={
+          pendingStatusChange?.nextStatus === 'Suspended'
+            ? 'Parents and tenant admins will immediately lose access to this storefront and workspace until reactivated.'
+            : 'This will restore storefront and admin access for this organization.'
+        }
+        confirmText={pendingStatusChange?.nextStatus === 'Suspended' ? 'Suspend Organization' : 'Activate Organization'}
       />
     </div>
   );

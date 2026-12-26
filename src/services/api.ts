@@ -12,7 +12,7 @@ const api = axios.create({
 // Attach JWT token and tenant context headers automatically
 api.interceptors.request.use((config) => {
   const { token, user } = useAuthStore.getState();
-  const skipTenantHeader = (config as any)?.skipTenantHeader;
+  const skipTenantHeader = config.skipTenantHeader;
 
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
