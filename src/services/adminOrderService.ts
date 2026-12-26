@@ -53,6 +53,7 @@ export interface AdminOrderDetailDto {
   customerStateName: string;
   customerGstStateCode: string;
   customerGstin?: string | null;
+  sellerGstin?: string | null;
   gradeId?: string | null;
   gradeName?: string | null;
   isHomeDelivery: boolean;

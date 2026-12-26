@@ -137,20 +137,28 @@ export default function OrderStatusSidebar({
           </div>
           <div className="flex justify-between py-2.5">
             <span className="text-gray-400">Supply Type</span>
-            <span className="text-gray-900">{order.supplyType}</span>
+            <span className="text-gray-900">{order.supplyType || '—'}</span>
           </div>
           <div className="flex justify-between py-2.5">
             <span className="text-gray-400">Place of Supply</span>
-            <span className="text-gray-900">{order.placeOfSupply}</span>
+            <span className="text-gray-900">{order.placeOfSupply || '—'}</span>
           </div>
           <div className="flex justify-between py-2.5">
             <span className="text-gray-400">Seller GSTIN</span>
             <span className="text-gray-900">
-              {order.customerGstin?.includes('PENDING') || !order.customerGstin
+              {!order.sellerGstin ||
+              order.sellerGstin.includes('PENDING') ||
+              order.sellerGstin.includes('GSTIN_')
                 ? 'Pending'
-                : order.customerGstin}
+                : order.sellerGstin}
             </span>
           </div>
+          {order.customerGstin && (
+            <div className="flex justify-between py-2.5">
+              <span className="text-gray-400">Customer GSTIN</span>
+              <span className="text-gray-900">{order.customerGstin}</span>
+            </div>
+          )}
         </div>
       </div>
 
