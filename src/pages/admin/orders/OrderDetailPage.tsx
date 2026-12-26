@@ -6,6 +6,7 @@ import { useAuthStore } from '../../../store/authStore';
 import Badge from '../../../components/shared/Badge';
 import Button from '../../../components/shared/Button';
 import toast from 'react-hot-toast';
+import { escapeHtml } from '../../../utils/sanitize';
 import { 
   ArrowLeft, 
   User, 
@@ -227,11 +228,15 @@ export default function OrderDetailPage() {
       toast.error('Unable to open print preview. Please check popup permissions.');
       return;
     }
+    // Prevent the popup window from holding a reference back to the admin opener
+    printWindow.opener = null;
+
+    const e = escapeHtml;
     const htmlContent = `
       <!DOCTYPE html>
       <html>
         <head>
-          <title>Packing Slip - ${order.invoiceNumber}</title>
+          <title>Packing Slip - ${e(order.invoiceNumber)}</title>
           <style>
             * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
             body { padding: 30px; color: #111827; line-height: 1.5; font-size: 13px; }
@@ -264,8 +269,8 @@ export default function OrderDetailPage() {
               <div class="subtitle">Order Fulfillment & Dispatch Manifest</div>
             </div>
             <div style="text-align: right;">
-              <div style="font-size: 16px; font-weight: 800;">${order.invoiceNumber}</div>
-              <div class="subtitle">Date: ${new Date(order.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
+              <div style="font-size: 16px; font-weight: 800;">${e(order.invoiceNumber)}</div>
+              <div class="subtitle">Date: ${e(new Date(order.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }))}</div>
               <div style="margin-top: 6px;">
                 <span class="badge ${order.isHomeDelivery ? 'badge-home' : 'badge-school'}">
                   ${order.isHomeDelivery ? '🏠 Home Delivery' : '🏫 Classroom Handover'}
@@ -277,21 +282,21 @@ export default function OrderDetailPage() {
           <div class="grid">
             <div class="card">
               <div class="card-title">Recipient & Delivery Info</div>
-              <div style="font-weight: 700; font-size: 14px;">${order.customerName}</div>
-              <div>Phone: <strong>${order.mobile}</strong></div>
-              <div>Email: ${order.email}</div>
+              <div style="font-weight: 700; font-size: 14px;">${e(order.customerName)}</div>
+              <div>Phone: <strong>${e(order.mobile)}</strong></div>
+              <div>Email: ${e(order.email)}</div>
               <div style="margin-top: 6px; color: #374151;">
-                ${order.addressLine1}${order.addressLine2 ? ', ' + order.addressLine2 : ''}<br/>
-                ${order.city} - ${order.pincode}, ${order.customerStateName || ''}
+                ${e(order.addressLine1)}${order.addressLine2 ? ', ' + e(order.addressLine2) : ''}<br/>
+                ${e(order.city)} - ${e(order.pincode)}, ${e(order.customerStateName || '')}
               </div>
             </div>
 
             <div class="card">
               <div class="card-title">Student & Academic Details</div>
-              <div>Grade / Class: <strong>${order.gradeName || 'N/A'}</strong></div>
+              <div>Grade / Class: <strong>${e(order.gradeName || 'N/A')}</strong></div>
               <div>Total Package Items: <strong>${order.items.reduce((acc, it) => acc + it.quantity, 0)} units</strong></div>
-              <div>Payment Status: <strong>${order.paymentStatus}</strong></div>
-              <div style="margin-top: 6px; font-size: 11px; color: #6b7280;">Order Status: <strong>${order.status}</strong></div>
+              <div>Payment Status: <strong>${e(order.paymentStatus)}</strong></div>
+              <div style="margin-top: 6px; font-size: 11px; color: #6b7280;">Order Status: <strong>${e(order.status)}</strong></div>
             </div>
           </div>
 
@@ -311,10 +316,10 @@ export default function OrderDetailPage() {
                 <tr>
                   <td class="check-col"><div class="check-box"></div></td>
                   <td>${i + 1}</td>
-                  <td><strong>${item.itemName}</strong></td>
+                  <td><strong>${e(item.itemName)}</strong></td>
                   <td>${item.isKitItem ? 'School Kit' : 'Extra Item'}</td>
-                  <td>${item.hsnCode || '—'}</td>
-                  <td style="text-align: right; font-weight: 800; font-size: 13px;">${item.quantity}</td>
+                  <td>${e(item.hsnCode || '—')}</td>
+                  <td style="text-align: right; font-weight: 800; font-size: 13px;">${e(item.quantity)}</td>
                 </tr>
               `).join('')}
             </tbody>
