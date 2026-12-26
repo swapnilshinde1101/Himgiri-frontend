@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { kitService } from '../../services/kitService';
 import { orderService } from '../../services/orderService';
@@ -46,11 +47,15 @@ export interface StockAdjustableItem {
 }
 
 export default function CustomerHome() {
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const storefrontTenant = useTenantStore((s) => s.storefrontTenant);
+  const storefrontSlug = storefrontTenant?.slug ?? null;
   const brandTitle = storefrontTenant?.branding.storefrontTitle || 'School Kit Store';
   const brandSubtitle = storefrontTenant?.branding.footerText || 'Official School Kit Portal';
   const brandLogo = storefrontTenant?.branding.logoUrl;
   const brandInitial = brandTitle.charAt(0).toUpperCase() || 'S';
+  const autoLookupKeyRef = useRef<string | null>(null);
 
   // ── States ──
   // selectedGradeId can be:
@@ -144,29 +149,56 @@ export default function CustomerHome() {
   const [isSearchingLookup, setIsSearchingLookup] = useState(false);
 
   useEffect(() => {
-    if (window.location.pathname === '/lookup') {
-      setShowLookupPanel(true);
-    }
-  }, []);
+    const isLookupPath = location.pathname.endsWith('/lookup');
+    const isLookupQuery = searchParams.get('lookup') === 'true';
+    if (!isLookupPath && !isLookupQuery) return;
 
-  // ── Queries ──
+    setShowLookupPanel(true);
+
+    const mobileParam = searchParams.get('mobile')?.trim() || '';
+    const pincodeParam = searchParams.get('pincode')?.trim() || '';
+    if (mobileParam) setLookupMobile(mobileParam);
+    if (pincodeParam) setLookupPincode(pincodeParam);
+
+    const lookupKey = `${storefrontSlug}:${mobileParam}:${pincodeParam}`;
+    if (mobileParam && pincodeParam && storefrontSlug && autoLookupKeyRef.current !== lookupKey) {
+      autoLookupKeyRef.current = lookupKey;
+      setIsSearchingLookup(true);
+      orderService
+        .lookupOrders(mobileParam, pincodeParam)
+        .then((res) => {
+          if (res.statusCode === 200 && res.data) {
+            setLookupResults(res.data);
+          }
+        })
+        .catch(() => {
+          // Handled by api.ts interceptor
+        })
+        .finally(() => setIsSearchingLookup(false));
+    }
+  }, [location.pathname, searchParams, storefrontSlug]);
+
+  // ── Queries (scoped by storefrontSlug to prevent cross-tenant cache bleed) ──
   const { data: kitsRes } = useQuery({
-    queryKey: ['public-kits'],
+    queryKey: ['public-kits', storefrontSlug],
     queryFn: () => kitService.getKits({ pageNumber: 1, pageSize: 100 }),
+    enabled: !!storefrontSlug,
   });
 
   const { data: gradesRes, isLoading: gradesLoading } = useQuery({
-    queryKey: ['public-grades'],
+    queryKey: ['public-grades', storefrontSlug],
     queryFn: () => masterDataService.getGrades({ pageNumber: 1, pageSize: 100 }),
+    enabled: !!storefrontSlug,
   });
 
   const { data: categoriesRes } = useQuery({
-    queryKey: ['public-categories'],
+    queryKey: ['public-categories', storefrontSlug],
     queryFn: () => masterDataService.getCategories({ pageNumber: 1, pageSize: 100 }),
+    enabled: !!storefrontSlug,
   });
 
   const { data: catalogRes, isFetching: catalogLoading } = useQuery({
-    queryKey: ['public-catalog', selectedGradeId, selectedCategoryId, debouncedSearchQuery, pageNumber],
+    queryKey: ['public-catalog', storefrontSlug, selectedGradeId, selectedCategoryId, debouncedSearchQuery, pageNumber],
     queryFn: ({ signal }) => catalogService.getCatalog({
       gradeId: null, // Fetch all items so that parents can add any catalog item as an optional add-on
       categoryId: selectedCategoryId === 'All' ? null : selectedCategoryId,
@@ -174,7 +206,7 @@ export default function CustomerHome() {
       pageNumber,
       pageSize: 6 // Reduced page size so they can test pagination with 11 items
     }, signal),
-    enabled: selectedGradeId !== undefined,
+    enabled: !!storefrontSlug && selectedGradeId !== undefined,
   });
 
   const kits = kitsRes?.data || [];

@@ -12,6 +12,23 @@ interface TenantThemeProviderProps {
   children: React.ReactNode;
 }
 
+function hexToRgbChannels(hex: string | null | undefined, fallback: string): string {
+  if (!hex) return fallback;
+  const cleaned = hex.trim().replace('#', '');
+  const expanded =
+    cleaned.length === 3
+      ? cleaned
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : cleaned;
+  if (!/^[0-9a-fA-F]{6}$/.test(expanded)) return fallback;
+  const r = parseInt(expanded.slice(0, 2), 16);
+  const g = parseInt(expanded.slice(2, 4), 16);
+  const b = parseInt(expanded.slice(4, 6), 16);
+  return `${r} ${g} ${b}`;
+}
+
 /**
  * Resolves the active public storefront tenant from either the /s/:orgSlug route
  * parameter or the current hostname (subdomain / verified custom domain), applies
@@ -62,11 +79,17 @@ export default function TenantThemeProvider({ children }: TenantThemeProviderPro
         }
         setStorefrontTenant(tenant);
 
-        // Apply CSS variables for white-label theming
+        // Apply CSS variables (both hex and space-separated RGB channels for Tailwind opacity modifiers)
         const root = document.documentElement;
-        root.style.setProperty('--tenant-primary', tenant.branding.primaryColor || '#0F172A');
-        root.style.setProperty('--tenant-secondary', tenant.branding.secondaryColor || '#4F46E5');
-        root.style.setProperty('--tenant-accent', tenant.branding.accentColor || '#10B981');
+        const primary = tenant.branding.primaryColor || '#2563eb';
+        const secondary = tenant.branding.secondaryColor || '#4F46E5';
+        const accent = tenant.branding.accentColor || '#10B981';
+        root.style.setProperty('--tenant-primary', primary);
+        root.style.setProperty('--tenant-secondary', secondary);
+        root.style.setProperty('--tenant-accent', accent);
+        root.style.setProperty('--tenant-primary-rgb', hexToRgbChannels(primary, '37 99 235'));
+        root.style.setProperty('--tenant-secondary-rgb', hexToRgbChannels(secondary, '79 70 229'));
+        root.style.setProperty('--tenant-accent-rgb', hexToRgbChannels(accent, '16 185 129'));
       } catch (err: unknown) {
         if (cancelled) return;
         const status = axios.isAxiosError(err) ? err.response?.status : undefined;
