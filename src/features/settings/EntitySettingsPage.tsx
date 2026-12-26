@@ -5,23 +5,9 @@ import {
   Building2, Mail, Phone, Hash, Globe, FileText, 
   AlertCircle, ShieldCheck, CheckCircle2, Save, Sparkles 
 } from 'lucide-react';
-import api from '../../services/api';
+import { vendorSettingsService, type UpdateVendorSettingsPayload } from '../../services/vendorSettingsService';
 import { masterDataService } from '../../services/masterDataService';
-import type { ApiResponse, StateDto } from '../../types';
-
-interface VendorSettingsDto {
-  id: string;
-  companyName: string;
-  gstin: string;
-  address: string;
-  contactEmail: string;
-  contactPhone: string;
-  invoicePrefix: string;
-  lastInvoiceNumber: number;
-  stateId: string | null;
-  stateName: string | null;
-  defaultLowStockThreshold: number;
-}
+import type { StateDto } from '../../types';
 
 export default function EntitySettingsPage(): JSX.Element {
   const queryClient = useQueryClient();
@@ -40,10 +26,7 @@ export default function EntitySettingsPage(): JSX.Element {
   // Fetch settings & states
   const { data: settingsData, isLoading: isLoadingSettings, isError: isErrorSettings } = useQuery({
     queryKey: ['vendorSettings'],
-    queryFn: async () => {
-      const { data } = await api.get<ApiResponse<VendorSettingsDto>>('/vendorsettings');
-      return data.data;
-    }
+    queryFn: () => vendorSettingsService.getSettings(),
   });
 
   const { data: statesData, isLoading: isLoadingStates } = useQuery({
@@ -90,10 +73,7 @@ export default function EntitySettingsPage(): JSX.Element {
 
   // Mutation
   const updateMutation = useMutation({
-    mutationFn: async (payload: Omit<VendorSettingsDto, 'id' | 'lastInvoiceNumber' | 'stateName'>) => {
-      const { data } = await api.put<ApiResponse<boolean>>('/vendorsettings', payload);
-      return data;
-    },
+    mutationFn: (payload: UpdateVendorSettingsPayload) => vendorSettingsService.updateSettings(payload),
     onSuccess: (res) => {
       if (res.statusCode === 200) {
         toast.success('Configurations locked successfully!');
