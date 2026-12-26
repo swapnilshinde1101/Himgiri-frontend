@@ -28,6 +28,7 @@ import type { Item, BaseRequest } from '../../types';
 import { useGradesDropdown, useCategoriesDropdown } from '../../hooks/useMasterData';
 import { useDebounce } from '../../hooks/useDebounce';
 import EmptyState from '../../components/shared/EmptyState';
+import HasPermission from '../../components/shared/HasPermission';
 
 // Strict dropdown reason mapping to system constants
 const REASONS = [
@@ -62,7 +63,7 @@ export default function StockPage() {
   // Update Stock Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedItem, setSelectedItem] = useState<Item | null>(null);
-  const [stockAdjustment, setStockAdjustment] = useState<number>(0);
+  const [targetStock, setTargetStock] = useState<number>(0);
   const [selectedReason, setSelectedReason] = useState<string>('Manual Update');
 
   // ── Master Data Queries ──
@@ -89,6 +90,18 @@ export default function StockPage() {
       toast.success('Stock adjusted successfully');
       setIsModalOpen(false);
       setSelectedItem(null);
+    },
+    onError: (error: any) => {
+      // A 409 means the item's stock changed since this modal opened (LastSeenStockQty no longer
+      // matches), so it isn't safe to just retry — that would resubmit the same stale value and
+      // guarantee another conflict. Close the modal and refresh the list so the admin sees the
+      // current stock instead of being stuck retrying against stale data. The specific "stock was
+      // modified" message is already shown by the global error toast.
+      if (error?.response?.status === 409) {
+        queryClient.invalidateQueries({ queryKey: ['items'] });
+        setIsModalOpen(false);
+        setSelectedItem(null);
+      }
     }
   });
 
@@ -104,7 +117,7 @@ export default function StockPage() {
   const handleAdjustClick = (item: Item, e: React.MouseEvent) => {
     e.stopPropagation();
     setSelectedItem(item);
-    setStockAdjustment(0);
+    setTargetStock(item.stockQty);
     setSelectedReason('Manual Update');
     setIsModalOpen(true);
   };
@@ -112,22 +125,22 @@ export default function StockPage() {
   const handleSaveStock = (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem) return;
-    if (stockAdjustment === 0) {
-      toast.error('Adjustment cannot be zero');
+    const delta = targetStock - selectedItem.stockQty;
+    if (delta === 0) {
+      toast.error('New stock level must be different from current stock');
       return;
     }
-    const estimatedNewStock = selectedItem.stockQty + stockAdjustment;
-    if (estimatedNewStock < 0) {
+    if (targetStock < 0) {
       toast.error('Stock level cannot fall below 0');
       return;
     }
-    if (estimatedNewStock > selectedItem.targetQty) {
+    if (targetStock > selectedItem.targetQty) {
       toast.error(`Stock level cannot exceed Target Quantity (${selectedItem.targetQty})`);
       return;
     }
     adjustStockMutation.mutate({
       id: selectedItem.id,
-      adjustmentQty: stockAdjustment,
+      adjustmentQty: delta,
       reason: selectedReason,
       lastSeenStockQty: selectedItem.stockQty
     });
@@ -140,9 +153,9 @@ export default function StockPage() {
   };
 
   // Helper to get status indicators
-  const getStockStatus = (qty: number) => {
+  const getStockStatus = (qty: number, threshold = 10) => {
     if (qty === 0) return { label: 'Out of Stock', variant: 'danger' as const, bg: 'bg-red-50/40 hover:bg-red-50/80 border-l-4 border-red-500' };
-    if (qty < 10) return { label: 'Low Stock', variant: 'warning' as const, bg: 'bg-amber-50/40 hover:bg-amber-50/80 border-l-4 border-amber-500' };
+    if (qty <= threshold) return { label: 'Low Stock', variant: 'warning' as const, bg: 'bg-amber-50/40 hover:bg-amber-50/80 border-l-4 border-amber-500' };
     return { label: 'In Stock', variant: 'success' as const, bg: 'border-l-4 border-transparent hover:bg-gray-50/40' };
   };
 
@@ -282,7 +295,8 @@ export default function StockPage() {
                 </tr>
               ) : (
                 data?.data.map((item) => {
-                  const status = getStockStatus(item.stockQty);
+                  const threshold = item.resolvedThreshold ?? 10;
+                  const status = getStockStatus(item.stockQty, threshold);
                   return (
                     <tr 
                       key={item.id}
@@ -317,8 +331,8 @@ export default function StockPage() {
                         <span className={clsx(
                           "text-lg font-black font-mono",
                           item.stockQty === 0 && "text-himgiri-danger",
-                          item.stockQty > 0 && item.stockQty < 10 && "text-himgiri-warning",
-                          item.stockQty >= 10 && "text-himgiri-success"
+                          item.stockQty > 0 && item.stockQty <= threshold && "text-himgiri-warning",
+                          item.stockQty > threshold && "text-himgiri-success"
                         )}>
                           {item.stockQty}
                         </span>
@@ -327,8 +341,8 @@ export default function StockPage() {
                         <Badge variant={status.variant}>
                           <div className="flex items-center gap-1">
                             {item.stockQty === 0 && <XCircle className="h-3 w-3" />}
-                            {item.stockQty > 0 && item.stockQty < 10 && <AlertTriangle className="h-3 w-3" />}
-                            {item.stockQty >= 10 && <CheckCircle2 className="h-3 w-3" />}
+                            {item.stockQty > 0 && item.stockQty <= threshold && <AlertTriangle className="h-3 w-3" />}
+                            {item.stockQty > threshold && <CheckCircle2 className="h-3 w-3" />}
                             {status.label}
                           </div>
                         </Badge>
@@ -345,14 +359,16 @@ export default function StockPage() {
                       </td>
                       <td className="px-6 py-5 text-right">
                         <div className="flex justify-end gap-2">
-                          <Button 
-                            variant="outline" 
-                            size="sm" 
-                            className="rounded-xl border-gray-200 text-xs font-bold hover:bg-himgiri-primary hover:text-white hover:border-himgiri-primary transition-all"
-                            onClick={(e) => handleAdjustClick(item, e)}
-                          >
-                            Adjust Stock
-                          </Button>
+                          <HasPermission code="stock:adjust">
+                            <Button 
+                              variant="outline" 
+                              size="sm" 
+                              className="rounded-xl border-gray-200 text-xs font-bold hover:bg-himgiri-primary hover:text-white hover:border-himgiri-primary transition-all"
+                              onClick={(e) => handleAdjustClick(item, e)}
+                            >
+                              Adjust Stock
+                            </Button>
+                          </HasPermission>
                         </div>
                       </td>
                     </tr>
@@ -438,30 +454,34 @@ export default function StockPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-himgiri-secondary-dark/70 mb-2">
-                    Adjustment (e.g. +5 or -3)
+                    New Stock Level
                   </label>
                   <input
                     type="number"
                     required
-                    placeholder="Enter integer adjustment"
+                    min={0}
+                    placeholder="Enter new stock quantity"
                     className="w-full px-5 py-3 border border-gray-200 rounded-2xl text-sm font-semibold focus:outline-none focus:ring-4 focus:ring-himgiri-primary/10 focus:border-himgiri-primary transition-all"
-                    value={stockAdjustment === 0 ? '' : stockAdjustment}
-                    onChange={(e) => setStockAdjustment(parseInt(e.target.value) || 0)}
+                    value={targetStock}
+                    onChange={(e) => setTargetStock(parseInt(e.target.value) || 0)}
                   />
                 </div>
                 
                 <div className="flex flex-col justify-center bg-blue-50/50 border border-blue-100 rounded-2xl p-4">
                   <span className="text-[10px] font-black text-blue-600 uppercase tracking-wider">
-                    Estimated New Stock
+                    Calculated Adjustment
                   </span>
                   <p className="text-2xl font-black text-blue-700 mt-1">
-                    {Math.max(0, (selectedItem?.stockQty ?? 0) + stockAdjustment)}{' '}
+                    {(() => {
+                      const delta = targetStock - (selectedItem?.stockQty ?? 0);
+                      return delta > 0 ? `+${delta}` : delta.toString();
+                    })()}{' '}
                     <span className="text-sm font-medium text-blue-600">
                       {selectedItem?.unit || 'Units'}
                     </span>
                   </p>
                   <span className="text-[10px] text-gray-500 mt-1">
-                    Stock cannot fall below 0
+                    Target stock limit: {selectedItem?.targetQty ?? 0}
                   </span>
                 </div>
               </div>

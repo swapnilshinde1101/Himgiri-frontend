@@ -7,13 +7,16 @@ import {
   BarChart3,
   X,
   Settings,
-  Info as InfoIcon
+  Info as InfoIcon,
+  ShoppingBag
 } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { clsx } from 'clsx';
 import { Menu, Transition } from '@headlessui/react';
 import { useQuery } from '@tanstack/react-query';
 import { inventoryService } from '../../services/inventoryService';
+
+import { usePermission } from '../shared/HasPermission';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -23,6 +26,7 @@ interface SidebarProps {
 
 export default function Sidebar({ isOpen, onClose, isCollapsed }: SidebarProps) {
   const user = useAuthStore((s) => s.user);
+  const { canAny } = usePermission();
 
   const { data: lowStockData } = useQuery({
     queryKey: ['lowStockCount'],
@@ -32,39 +36,63 @@ export default function Sidebar({ isOpen, onClose, isCollapsed }: SidebarProps) 
   });
   const lowStockCount = lowStockData?.data?.length || 0;
 
+  const { data: statsData } = useQuery({
+    queryKey: ['dashboardStats'],
+    queryFn: () => inventoryService.getDashboardStats(),
+    refetchInterval: 30000,
+    enabled: !!user,
+  });
+  const pendingOrdersCount = statsData?.data?.pendingOrders || 0;
+
   const menuItems = [
     { 
       label: 'Dashboard', 
       path: '/admin/dashboard', 
       icon: LayoutDashboard,
-      roles: ['SuperAdmin', 'InventoryManager', 'OrderManager']
+      roles: ['SuperAdmin', 'InventoryManager', 'OrderManager'],
+      permissions: []
     },
     { 
       label: 'Inventory', 
       path: '/admin/inventory', 
       icon: Package,
-      roles: ['SuperAdmin', 'InventoryManager']
+      roles: ['SuperAdmin', 'InventoryManager'],
+      permissions: ['stock:view', 'stock:inward', 'catalog:view', 'catalog:manage']
     },
     { 
       label: 'Account', 
-      path: '/admin/orders', 
+      path: '/admin/accounts', 
       icon: Receipt,
-      roles: ['SuperAdmin', 'OrderManager']
+      roles: ['SuperAdmin', 'OrderManager'],
+      permissions: ['orders:view', 'orders:fulfill']
     },
     { 
       label: 'Report', 
       path: '/admin/reports', 
       icon: BarChart3,
-      roles: ['SuperAdmin']
+      roles: ['SuperAdmin'],
+      permissions: ['reports:accounts', 'reports:inventory', 'reports:staff_audit']
+    },
+    { 
+      label: 'Settings', 
+      path: '/admin/settings', 
+      icon: Settings,
+      roles: ['SuperAdmin'],
+      permissions: ['settings:view', 'settings:manage', 'staff:manage']
     },
   ];
 
   const filteredMenu = menuItems.filter(item => {
-    if (!item.roles) return true;
     if (!user) return false;
     
+    // 1. Permission-based grant (handles custom user overrides seamlessly)
+    if (item.permissions && item.permissions.length > 0) {
+      if (canAny(item.permissions)) return true;
+    }
+    
+    // 2. Fallback to default role mapping
+    if (!item.roles) return true;
     const userRole = user.role.toString();
-    // Check if user has permission (matches string role OR numeric equivalent)
     return item.roles.some(r => 
       r === userRole || 
       (userRole === "0" && r === "SuperAdmin") ||
@@ -130,6 +158,12 @@ export default function Sidebar({ isOpen, onClose, isCollapsed }: SidebarProps) 
                           <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
                         </span>
                       )}
+                      {isCollapsed && item.label === 'Account' && pendingOrdersCount > 0 && (
+                        <span className="absolute -top-1 -right-1 flex h-2 w-2">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                          <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+                        </span>
+                      )}
                     </div>
                     {!isCollapsed && <span className="whitespace-nowrap animate-in fade-in duration-500">{item.label}</span>}
                     {!isCollapsed && item.label === 'Inventory' && lowStockCount > 0 && (
@@ -138,6 +172,14 @@ export default function Sidebar({ isOpen, onClose, isCollapsed }: SidebarProps) 
                         isActive ? "bg-white text-himgiri-primary" : "bg-red-500 text-white"
                       )}>
                         {lowStockCount}
+                      </span>
+                    )}
+                    {!isCollapsed && item.label === 'Account' && pendingOrdersCount > 0 && (
+                      <span className={clsx(
+                        "ml-auto text-[10px] font-black px-2 py-0.5 rounded-full transition-colors",
+                        isActive ? "bg-white text-himgiri-primary" : "bg-red-500 text-white"
+                      )}>
+                        {pendingOrdersCount}
                       </span>
                     )}
                   </>

@@ -5,6 +5,25 @@ export type OrderStatus = 'Pending' | 'Confirmed' | 'Packed' | 'Dispatched' | 'D
 export type PaymentStatus = 'Pending' | 'Success' | 'Failed';
 export type ItemCategory = 'Textbook' | 'Stationery' | 'Bag' | 'Journal' | 'DeliveryFee';
 
+export type PermissionCode =
+  | 'catalog:view'
+  | 'catalog:manage'
+  | 'catalog:edit_pricing'
+  | 'stock:view'
+  | 'stock:inward'
+  | 'stock:adjust'
+  | 'orders:view'
+  | 'orders:fulfill'
+  | 'orders:notes'
+  | 'orders:refund'
+  | 'orders:export'
+  | 'reports:accounts'
+  | 'reports:inventory'
+  | 'reports:staff_audit'
+  | 'settings:view'
+  | 'settings:manage'
+  | 'staff:manage';
+
 // ── Auth ──
 export interface LoginRequest {
   email: string;
@@ -13,10 +32,12 @@ export interface LoginRequest {
 
 export interface AuthUser {
   token: string;
+  refreshToken: string;
   name: string;
   email: string;
   role: AdminRole;
   expiresAt: string;
+  permissions?: string[];
 }
 
 // ── Items ──
@@ -41,6 +62,8 @@ export interface Item {
   createdAt: string;
   completedAt?: string;
   gstRateId?: string | null;
+  lowStockThreshold?: number | null;
+  resolvedThreshold?: number;
 }
 
 export interface CreateItemRequest {
@@ -59,6 +82,7 @@ export interface CreateItemRequest {
   isActive: boolean;
   isStockInitialized: boolean;
   gstRateId?: string | null;
+  lowStockThreshold?: number | null;
 }
 
 export interface CompletedStats {
@@ -99,7 +123,7 @@ export interface CreateOrderRequest {
   city: string;
   pincode: string;
   grade: number;
-  items: { itemId: string; quantity: number }[];
+  items: { itemId: string; quantity: number; isKitItem: boolean }[];
 }
 
 export interface OrderSummary {
@@ -263,6 +287,15 @@ export interface GstRateDto {
   cess: number;
   effectiveFrom: string;
   effectiveTo?: string;
+  isActive: boolean;
+}
+
+export interface StateDto {
+  id: string;
+  stateCode: string;
+  stateName: string;
+  gstStateCode: string;
+  isUnionTerritory: boolean;
   isActive: boolean;
 }
 

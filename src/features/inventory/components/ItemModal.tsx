@@ -12,6 +12,7 @@ import Button from '../../../components/shared/Button';
 import toast from 'react-hot-toast';
 import type { Item, CreateItemRequest } from '../../../types';
 import { useGradesDropdown, useCategoriesDropdown, useGstRatesDropdown } from '../../../hooks/useMasterData';
+import { usePermission } from '../../../components/shared/HasPermission';
 
 interface Props {
   isOpen: boolean;
@@ -20,6 +21,8 @@ interface Props {
 }
 
 export default function ItemModal({ isOpen, onClose, item }: Props) {
+  const { can } = usePermission();
+  const canEditPricing = can('catalog:edit_pricing');
   const queryClient = useQueryClient();
   const isEdit = !!item;
   const [uploading, setUploading] = useState(false);
@@ -59,6 +62,7 @@ export default function ItemModal({ isOpen, onClose, item }: Props) {
     storageStatus: z.coerce.number(),
     isActive: z.boolean().default(true),
     isStockInitialized: z.boolean().default(false),
+    lowStockThreshold: z.preprocess((val) => val === '' ? null : val, z.coerce.number().int('Threshold must be an integer').min(0, 'Threshold cannot be negative').nullable().optional()),
   }).superRefine((data, ctx) => {
     // 1. Price <= MRP check
     if (data.price > data.mrp) {
@@ -114,6 +118,7 @@ export default function ItemModal({ isOpen, onClose, item }: Props) {
       storageStatus: 0,
       stockQty: 0,
       targetQty: 1,
+      lowStockThreshold: '',
       price: 0,
       purchasePrice: null,
       mrp: 0,
@@ -195,7 +200,8 @@ export default function ItemModal({ isOpen, onClose, item }: Props) {
           storageStatus: item.storageStatus === 'PreOrder' ? 1 : 0,
           isActive: item.isActive ?? true,
           isStockInitialized: item.isStockInitialized ?? false,
-          gstRateId: item.gstRateId || ''
+          gstRateId: item.gstRateId || '',
+          lowStockThreshold: item.lowStockThreshold !== undefined && item.lowStockThreshold !== null ? item.lowStockThreshold : ''
         });
       } else {
         reset({
@@ -213,7 +219,8 @@ export default function ItemModal({ isOpen, onClose, item }: Props) {
           gradeIds: [],
           isActive: true,
           isStockInitialized: false,
-          gstRateId: ''
+          gstRateId: '',
+          lowStockThreshold: ''
         });
       }
     }
@@ -240,7 +247,8 @@ export default function ItemModal({ isOpen, onClose, item }: Props) {
         storageStatus: data.storageStatus === 1 ? 'PreOrder' : 'InStock',
         isActive: data.isActive,
         isStockInitialized: data.isActive ? (data.isStockInitialized || Number(finalStockQty) > 0) : false,
-        gstRateId: data.gstRateId || null
+        gstRateId: data.gstRateId || null,
+        lowStockThreshold: data.lowStockThreshold !== undefined && data.lowStockThreshold !== '' && data.lowStockThreshold !== null ? Number(data.lowStockThreshold) : null
       };
 
       if (isEdit) {
@@ -436,11 +444,18 @@ export default function ItemModal({ isOpen, onClose, item }: Props) {
               )}
             </div>
 
+            {!canEditPricing && (
+              <div className="md:col-span-2 text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2.5 flex items-center gap-1.5">
+                <span>🔒 Pricing modification is locked for your account (requires <code>catalog:edit_pricing</code> permission).</span>
+              </div>
+            )}
+
             <Input
               label="Purchase Price"
               type="number"
               step="0.01"
               placeholder="0.00"
+              disabled={!canEditPricing}
               error={errors.purchasePrice?.message?.toString()}
               {...register('purchasePrice')}
             />
@@ -450,6 +465,7 @@ export default function ItemModal({ isOpen, onClose, item }: Props) {
               type="number"
               step="0.01"
               placeholder="0.00"
+              disabled={!canEditPricing}
               error={errors.price?.message?.toString()}
               {...register('price')}
             />
@@ -459,6 +475,7 @@ export default function ItemModal({ isOpen, onClose, item }: Props) {
               type="number"
               step="0.01"
               placeholder="0.00"
+              disabled={!canEditPricing}
               error={errors.mrp?.message?.toString()}
               {...register('mrp')}
             />
@@ -533,6 +550,14 @@ export default function ItemModal({ isOpen, onClose, item }: Props) {
               placeholder="1"
               error={errors.targetQty?.message?.toString()}
               {...register('targetQty')}
+            />
+
+            <Input
+              label="Low Stock Alert Threshold (Override)"
+              type="number"
+              placeholder="Leave blank to use default settings"
+              error={errors.lowStockThreshold?.message?.toString()}
+              {...register('lowStockThreshold')}
             />
 
             {isEdit && (
