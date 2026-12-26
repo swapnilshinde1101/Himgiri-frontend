@@ -12,6 +12,7 @@ import {
   Globe,
   Users,
   ShoppingCart,
+  Settings,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { tenantService } from '../../services/tenantService';
@@ -178,6 +179,14 @@ export default function PlatformTenantsPage() {
                 <ExternalLink className="h-3.5 w-3.5" />
                 Storefront
               </a>
+
+              <button
+                onClick={() => navigate(`/platform/tenants/${tenant.id}`)}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3 py-2 rounded-xl transition-colors"
+              >
+                <Settings className="h-3.5 w-3.5" />
+                Details
+              </button>
 
               {tenant.status === 'Suspended' ? (
                 <button

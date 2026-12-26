@@ -143,6 +143,15 @@ export interface CreateTenantRequest {
   reuseExistingAdminUser?: boolean;
 }
 
+export interface UpdateTenantRequest {
+  name: string;
+  customDomain?: string | null;
+  planTier: string;
+  trialEndsAt?: string | null;
+  maxOrdersPerMonth?: number | null;
+  maxStaffUsers?: number | null;
+}
+
 // ── Auth ──
 export interface LoginRequest {
   email: string;
@@ -162,6 +171,7 @@ export interface AuthUser {
   activeOrganizationName?: string;
   isPlatformSuperAdmin?: boolean;
   organizations?: OrganizationSummary[];
+  isImpersonated?: boolean;
 }
 
 // ── Items ──

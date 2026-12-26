@@ -23,6 +23,7 @@ export default function CreateTenantModal({ isOpen, onClose, onCreated }: Create
   const [paymentMode, setPaymentMode] = useState<PaymentMode>('PlatformManaged');
   const [primaryColor, setPrimaryColor] = useState('#0F172A');
   const [secondaryColor, setSecondaryColor] = useState('#4F46E5');
+  const [reuseExistingAdminUser, setReuseExistingAdminUser] = useState(false);
   const [saving, setSaving] = useState(false);
 
   if (!isOpen) return null;
@@ -49,12 +50,13 @@ export default function CreateTenantModal({ isOpen, onClose, onCreated }: Create
         slug: slug.trim().toLowerCase(),
         adminName: adminName.trim(),
         adminEmail: adminEmail.trim(),
-        adminPassword: adminPassword.trim(),
+        adminPassword: reuseExistingAdminUser ? undefined : adminPassword.trim(),
         invoicePrefix: invoicePrefix.trim() || undefined,
         customDomain: customDomain.trim() || undefined,
         paymentMode,
         primaryColor,
         secondaryColor,
+        reuseExistingAdminUser,
       });
       toast.success('Organization onboarded successfully');
       setName('');
@@ -64,6 +66,7 @@ export default function CreateTenantModal({ isOpen, onClose, onCreated }: Create
       setAdminPassword('');
       setInvoicePrefix('');
       setCustomDomain('');
+      setReuseExistingAdminUser(false);
       onCreated();
     } catch {
       // Handled by api.ts interceptor
@@ -118,16 +121,28 @@ export default function CreateTenantModal({ isOpen, onClose, onCreated }: Create
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Initial Password (min 8 chars)"
-              type="password"
-              required
-              minLength={8}
-              value={adminPassword}
-              onChange={(e) => setAdminPassword(e.target.value)}
-              placeholder="••••••••"
+          <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={reuseExistingAdminUser}
+              onChange={(e) => setReuseExistingAdminUser(e.target.checked)}
+              className="h-4 w-4 rounded"
             />
+            Attach an existing admin user account (multi-organization operator)
+          </label>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {!reuseExistingAdminUser && (
+              <Input
+                label="Initial Password (min 8 chars)"
+                type="password"
+                required
+                minLength={8}
+                value={adminPassword}
+                onChange={(e) => setAdminPassword(e.target.value)}
+                placeholder="••••••••"
+              />
+            )}
             <Input
               label="Invoice Prefix"
               value={invoicePrefix}

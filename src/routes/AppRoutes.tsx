@@ -47,6 +47,7 @@ const WhatsAppSettingsPage = lazy(() => import('../features/settings/WhatsAppSet
 
 // Platform super-admin features
 const PlatformTenantsPage = lazy(() => import('../features/platform/PlatformTenantsPage'));
+const TenantDetailPage = lazy(() => import('../features/platform/TenantDetailPage'));
 
 export default function AppRoutes() {
   return (
@@ -76,6 +77,7 @@ export default function AppRoutes() {
         >
           <Route index element={<Navigate to="/platform/tenants" replace />} />
           <Route path="tenants" element={<PlatformTenantsPage />} />
+          <Route path="tenants/:id" element={<TenantDetailPage />} />
         </Route>
 
         {/* Protected Admin routes with shared Layout */}

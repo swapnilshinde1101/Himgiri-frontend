@@ -90,6 +90,17 @@ export default function Header({ onOpenSidebar, isCollapsed, onToggleCollapse }:
           </div>
         )}
 
+        {user?.isImpersonated && (
+          <button
+            onClick={() => navigate('/platform/tenants')}
+            className="hidden md:flex items-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-xl transition-all"
+            title="Viewing organization as Platform Admin"
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            <span>Impersonating</span>
+          </button>
+        )}
+
         {user?.isPlatformSuperAdmin && (
           <button
             onClick={() => navigate('/platform/tenants')}

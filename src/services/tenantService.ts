@@ -11,6 +11,7 @@ import type {
   PlatformTenantSummary,
   PublicTenantInfo,
   UpdatePaymentSettingsRequest,
+  UpdateTenantRequest,
   UpdateWhatsAppSettingsRequest,
   WhatsAppSettings,
 } from '../types';
@@ -108,6 +109,10 @@ export const tenantService = {
         throw new Error(data.message || 'Failed to create organization.');
       }
       return data.data;
+    },
+
+    updateTenant: async (id: string, payload: UpdateTenantRequest): Promise<void> => {
+      await api.put(`/platform/tenants/${id}`, payload);
     },
 
     updateStatus: async (id: string, status: OrganizationStatus, isActive = true): Promise<void> => {
