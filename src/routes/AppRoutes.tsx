@@ -5,8 +5,10 @@ import PlatformProtectedRoute from '../components/shared/PlatformProtectedRoute'
 import TenantThemeProvider from '../components/shared/TenantThemeProvider';
 import AdminLayout from '../components/layout/AdminLayout';
 import LoadingSpinner from '../components/shared/LoadingSpinner';
-import CustomerHome from '../pages/customer/CustomerHome';
-import ConfirmationPage from '../pages/customer/ConfirmationPage';
+
+// Lazy loaded customer storefront routes
+const CustomerHome = lazy(() => import('../pages/customer/CustomerHome'));
+const ConfirmationPage = lazy(() => import('../pages/customer/ConfirmationPage'));
 
 // Lazy loaded admin routes for code-splitting
 const AdminLoginPage = lazy(() => import('../pages/admin/LoginPage'));
@@ -149,7 +151,7 @@ export default function AppRoutes() {
               </ProtectedRoute>
             }
           >
-            <Route index element={<Navigate to="accounts" replace />} />
+            <Route index element={<Navigate to="entity" replace />} />
             <Route path="accounts" element={<AccountSettingsPage />} />
             <Route path="entity" element={<EntitySettingsPage />} />
             <Route path="branding" element={<BrandingSettingsPage />} />
