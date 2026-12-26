@@ -1,6 +1,6 @@
 import { useLocation, useNavigate, Outlet } from 'react-router-dom';
 import TabManager from '../../components/shared/TabManager';
-import { Package, Database, School, Tags, History, Briefcase, Percent, Users, Mail } from 'lucide-react';
+import { Package, Database, Percent, Users, Mail, Palette, CreditCard, MessageCircle } from 'lucide-react';
 
 export default function SettingsDashboard() {
   const location = useLocation();
@@ -9,6 +9,9 @@ export default function SettingsDashboard() {
   const tabs = [
     { id: 'accounts', label: 'Accounts', icon: Package, path: '/admin/settings/accounts' },
     { id: 'entity', label: 'Entity Management', icon: Database, path: '/admin/settings/entity' },
+    { id: 'branding', label: 'Branding', icon: Palette, path: '/admin/settings/branding' },
+    { id: 'payments', label: 'Payments', icon: CreditCard, path: '/admin/settings/payments' },
+    { id: 'whatsapp', label: 'WhatsApp', icon: MessageCircle, path: '/admin/settings/whatsapp' },
     { id: 'gst', label: 'GST', icon: Percent, path: '/admin/settings/gst' },
     { id: 'staff', label: 'Staff Management', icon: Users, path: '/admin/settings/staff' },
     { id: 'email', label: 'Email & SMTP', icon: Mail, path: '/admin/settings/email' },

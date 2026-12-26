@@ -71,7 +71,7 @@ export default function StaffReportsPage() {
           <Lock className="h-8 w-8 text-amber-600" />
           <h3 className="font-bold text-amber-900 text-sm">Audit Stream Permission Required</h3>
           <p className="text-amber-700 text-xs max-w-md">
-            Staff directory records and real-time system audit trails are restricted to accounts with the <code>reports:staff_audit</code> permission in accordance with Himgiri's security policy.
+            Staff directory records and real-time system audit trails are restricted to accounts with the <code>reports:staff_audit</code> permission in accordance with your organization&apos;s security policy.
           </p>
         </div>
       ) : null}

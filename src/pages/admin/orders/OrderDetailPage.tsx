@@ -260,7 +260,7 @@ export default function OrderDetailPage() {
         <body>
           <div class="header">
             <div>
-              <div class="title">Himgiri Warehouse Packing Slip</div>
+              <div class="title">Warehouse Packing Slip</div>
               <div class="subtitle">Order Fulfillment & Dispatch Manifest</div>
             </div>
             <div style="text-align: right;">

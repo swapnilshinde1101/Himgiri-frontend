@@ -240,7 +240,7 @@ export default function EntitySettingsPage(): JSX.Element {
                   value={companyName}
                   onChange={e => setCompanyName(e.target.value)}
                   className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-himgiri-primary/20 focus:border-himgiri-primary transition-all duration-300 font-medium text-gray-800 text-sm shadow-sm"
-                  placeholder="e.g. Himgiri Goods Pvt. Ltd"
+                  placeholder="e.g. Your School Supplies Pvt. Ltd"
                   required
                 />
               </div>
@@ -368,7 +368,7 @@ export default function EntitySettingsPage(): JSX.Element {
               value={contactEmail}
               onChange={e => setContactEmail(e.target.value)}
               className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm font-semibold shadow-sm focus:outline-none focus:ring-2 focus:ring-himgiri-primary/20 focus:border-himgiri-primary transition-all"
-              placeholder="billing@himgiri.com"
+              placeholder="billing@school.edu"
             />
             <p className="text-xs text-gray-400 text-center leading-relaxed">
               Used for electronic tax declarations and invoice copies.

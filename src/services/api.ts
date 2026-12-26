@@ -1,25 +1,41 @@
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../store/authStore';
+import { useTenantStore } from '../store/tenantStore';
+import { queryClient } from '../config/queryClient';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? 'https://localhost:62313/api',
   headers: { 'Content-Type': 'application/json' },
 });
 
-// Attach JWT token to every request automatically
+// Attach JWT token and tenant context headers automatically
 api.interceptors.request.use((config) => {
-  // Access store state directly (in-memory) instead of parsing storage on every request
-  const token = useAuthStore.getState().token;
+  const { token, user } = useAuthStore.getState();
+  const skipTenantHeader = (config as any)?.skipTenantHeader;
+
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+    // Cross-check header — backend validates this matches the signed JWT org_id claim
+    if (!skipTenantHeader && user?.activeOrganizationId) {
+      config.headers['X-Organization-Id'] = user.activeOrganizationId;
+    }
   }
+
+  // Public storefront resolution hint (dual routing: subdomain or /s/:slug)
+  const storefrontSlug = useTenantStore.getState().storefrontSlug;
+  if (!skipTenantHeader && storefrontSlug && !config.headers['X-Tenant-Slug']) {
+    config.headers['X-Tenant-Slug'] = storefrontSlug;
+  }
+
   return config;
 });
 
 function forceLogoutToLogin() {
   sessionStorage.removeItem('himgiri-auth-storage');
-  if (window.location.pathname.startsWith('/admin')) {
+  useAuthStore.getState().logout();
+  queryClient.clear();
+  if (window.location.pathname.startsWith('/admin') || window.location.pathname.startsWith('/platform')) {
     toast.error('Session expired. Please login again.');
     setTimeout(() => {
         window.location.href = '/admin/login';

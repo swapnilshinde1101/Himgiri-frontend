@@ -716,7 +716,7 @@ export default function StaffSettingsPage(): JSX.Element {
                 <label className="text-[10px] font-black uppercase tracking-wider text-gray-400 block mb-1">Email Address</label>
                 <input
                   type="email"
-                  placeholder="ramesh@himgirigoods.com"
+                  placeholder="staff@school.edu"
                   value={addEmail}
                   onChange={(e) => setAddEmail(e.target.value)}
                   className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-himgiri-primary focus:ring-2 focus:ring-himgiri-primary/20 transition-all"

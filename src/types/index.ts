@@ -24,6 +24,125 @@ export type PermissionCode =
   | 'settings:manage'
   | 'staff:manage';
 
+// ── Multi-Tenant SaaS Enums & Models ──
+export type OrganizationStatus = 'Trial' | 'Active' | 'Suspended';
+export type PaymentMode = 'PlatformManaged' | 'TenantOwnGateway';
+
+export interface OrganizationSummary {
+  id: string;
+  name: string;
+  slug: string;
+  role: AdminRole;
+  isPrimaryAdmin: boolean;
+  status: OrganizationStatus;
+}
+
+export interface PublicTenantBranding {
+  storefrontTitle: string;
+  logoUrl?: string | null;
+  faviconUrl?: string | null;
+  primaryColor: string;
+  secondaryColor: string;
+  accentColor: string;
+  supportEmail?: string | null;
+  supportPhone?: string | null;
+  footerText?: string | null;
+}
+
+export interface PublicTenantInfo {
+  id: string;
+  name: string;
+  slug: string;
+  status: OrganizationStatus;
+  branding: PublicTenantBranding;
+}
+
+export interface BrandingSettings extends PublicTenantBranding {
+  invoiceFooterNote?: string | null;
+}
+
+export interface PaymentSettings {
+  paymentMode: PaymentMode;
+  provider: string;
+  baseUrl?: string | null;
+  subMerchantId?: string | null;
+  isEnabled: boolean;
+  isLiveMode: boolean;
+  hasApiKey: boolean;
+  hasWebhookSecret: boolean;
+  webhookUrl: string;
+}
+
+export interface UpdatePaymentSettingsRequest {
+  paymentMode: PaymentMode;
+  provider: string;
+  baseUrl?: string;
+  apiKey?: string;
+  webhookSecret?: string;
+  subMerchantId?: string;
+  isEnabled: boolean;
+  isLiveMode: boolean;
+}
+
+export interface WhatsAppSettings {
+  provider: string;
+  apiUrl?: string | null;
+  phoneNumberId?: string | null;
+  senderName?: string | null;
+  isEnabled: boolean;
+  hasApiKey: boolean;
+}
+
+export interface UpdateWhatsAppSettingsRequest {
+  provider: string;
+  apiUrl?: string;
+  apiKey?: string;
+  phoneNumberId?: string;
+  senderName?: string;
+  isEnabled: boolean;
+}
+
+export interface PlatformTenantSummary {
+  id: string;
+  name: string;
+  slug: string;
+  customDomain?: string | null;
+  isCustomDomainVerified: boolean;
+  status: OrganizationStatus;
+  planTier: string;
+  trialEndsAt?: string | null;
+  maxOrdersPerMonth?: number | null;
+  maxStaffUsers?: number | null;
+  isActive: boolean;
+  staffCount: number;
+  orderCount: number;
+  createdAt: string;
+}
+
+export interface PlatformTenantDetail extends PlatformTenantSummary {
+  branding?: BrandingSettings | null;
+  paymentMode: PaymentMode;
+  paymentEnabled: boolean;
+}
+
+export interface CreateTenantRequest {
+  name: string;
+  slug: string;
+  adminName: string;
+  adminEmail: string;
+  adminPassword?: string;
+  invoicePrefix?: string;
+  planTier?: string;
+  customDomain?: string;
+  supportEmail?: string;
+  supportPhone?: string;
+  primaryColor?: string;
+  secondaryColor?: string;
+  accentColor?: string;
+  paymentMode?: PaymentMode;
+  reuseExistingAdminUser?: boolean;
+}
+
 // ── Auth ──
 export interface LoginRequest {
   email: string;
@@ -38,6 +157,11 @@ export interface AuthUser {
   role: AdminRole;
   expiresAt: string;
   permissions?: string[];
+  activeOrganizationId?: string;
+  activeOrganizationSlug?: string;
+  activeOrganizationName?: string;
+  isPlatformSuperAdmin?: boolean;
+  organizations?: OrganizationSummary[];
 }
 
 // ── Items ──

@@ -1,11 +1,13 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { AuthUser } from '../types';
+import { queryClient } from '../config/queryClient';
 
 interface AuthState {
   user: AuthUser | null;
   token: string | null;
   setUser: (user: AuthUser) => void;
+  switchSession: (user: AuthUser) => void;
   // A refresh only returns new tokens, not the full profile — this updates just
   // those fields on the existing user rather than requiring a fresh setUser call.
   updateTokens: (token: string, refreshToken: string, expiresAt: string) => void;
@@ -23,6 +25,12 @@ export const useAuthStore = create<AuthState>()(
         set({ user, token: user.token });
       },
 
+      // Mandatory cache clear on org switch so zero stale queries from Tenant A bleed into Tenant B.
+      switchSession: (user) => {
+        queryClient.clear();
+        set({ user, token: user.token });
+      },
+
       updateTokens: (token, refreshToken, expiresAt) => {
         const { user } = get();
         if (!user) return;
@@ -33,6 +41,7 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: () => {
+        queryClient.clear();
         set({ user: null, token: null });
       },
 

@@ -4,6 +4,7 @@ import { kitService } from '../../services/kitService';
 import { orderService } from '../../services/orderService';
 import { masterDataService } from '../../services/masterDataService';
 import { catalogService } from '../../services/catalogService';
+import { useTenantStore } from '../../store/tenantStore';
 import { GraduationCap, ShoppingBag, ArrowLeft, Search } from 'lucide-react';
 import toast from 'react-hot-toast';
 import {
@@ -45,6 +46,12 @@ export interface StockAdjustableItem {
 }
 
 export default function CustomerHome() {
+  const storefrontTenant = useTenantStore((s) => s.storefrontTenant);
+  const brandTitle = storefrontTenant?.branding.storefrontTitle || 'School Kit Store';
+  const brandSubtitle = storefrontTenant?.branding.footerText || 'Official School Kit Portal';
+  const brandLogo = storefrontTenant?.branding.logoUrl;
+  const brandInitial = brandTitle.charAt(0).toUpperCase() || 'S';
+
   // ── States ──
   // selectedGradeId can be:
   // - undefined: Landing state (Welcome screen)
@@ -520,15 +527,26 @@ export default function CustomerHome() {
       <header className="sticky top-0 bg-white border-b border-gray-100 z-10">
         <div className="max-w-7xl mx-auto px-6 h-20 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 bg-himgiri-primary rounded-xl flex items-center justify-center text-white font-black text-xl shadow-md shadow-himgiri-primary/25">
-              H
-            </div>
+            {brandLogo ? (
+              <img
+                src={brandLogo}
+                alt={brandTitle}
+                className="h-10 w-10 rounded-xl object-contain border border-gray-100 bg-white"
+              />
+            ) : (
+              <div
+                className="h-10 w-10 rounded-xl flex items-center justify-center text-white font-black text-xl shadow-md"
+                style={{ backgroundColor: storefrontTenant?.branding.primaryColor || undefined }}
+              >
+                {brandInitial}
+              </div>
+            )}
             <div>
               <span className="font-black text-gray-900 tracking-tight text-lg block leading-none">
-                HIMGIRI GOODS
+                {brandTitle}
               </span>
               <span className="text-[10px] font-bold text-gray-400 tracking-widest uppercase">
-                DPS Hinjawadi Kit Portal
+                {brandSubtitle}
               </span>
             </div>
           </div>

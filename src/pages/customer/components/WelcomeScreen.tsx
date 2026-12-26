@@ -1,5 +1,6 @@
 import { GraduationCap, ShoppingBag, Loader2, ChevronRight, Sparkles } from 'lucide-react';
 import type { GradeDto } from '../../../types';
+import { useTenantStore } from '../../../store/tenantStore';
 
 interface Props {
   gradesLoading: boolean;
@@ -8,10 +9,18 @@ interface Props {
 }
 
 export default function WelcomeScreen({ gradesLoading, activeGrades, onSelectGrade }: Props) {
+  const storefrontTenant = useTenantStore((s) => s.storefrontTenant);
+  const brandTitle = storefrontTenant?.branding.storefrontTitle || 'School Kit Distribution';
+  const primaryColor = storefrontTenant?.branding.primaryColor || '#0F172A';
+  const secondaryColor = storefrontTenant?.branding.secondaryColor || '#1D4ED8';
+
   return (
     <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in duration-500">
       {/* Hero Banner */}
-      <div className="relative overflow-hidden bg-gradient-to-r from-himgiri-primary to-blue-700 text-white rounded-3xl p-8 lg:p-12 shadow-lg shadow-himgiri-primary/10">
+      <div
+        className="relative overflow-hidden text-white rounded-3xl p-8 lg:p-12 shadow-lg"
+        style={{ background: `linear-gradient(135deg, ${primaryColor}, ${secondaryColor})` }}
+      >
         <div className="absolute right-0 top-0 translate-x-12 -translate-y-12 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
         <div className="absolute left-0 bottom-0 -translate-x-16 translate-y-16 h-56 w-56 rounded-full bg-white/5 blur-2xl" />
         <GraduationCap className="hidden sm:block absolute -right-6 -bottom-10 h-56 w-56 text-white/[0.07] rotate-[-12deg] pointer-events-none" />
@@ -20,10 +29,10 @@ export default function WelcomeScreen({ gradesLoading, activeGrades, onSelectGra
             <Sparkles className="h-3.5 w-3.5" /> Academic Session 2026-27
           </span>
           <h1 className="text-3xl lg:text-4xl font-black tracking-tight leading-none">
-            Official DPS School Kit Distribution
+            {brandTitle}
           </h1>
           <p className="text-sm lg:text-base font-semibold text-blue-100 leading-relaxed">
-            Welcome to the DPS Hinjawadi Parent Portal. Select your child's grade package below or skip directly to browsing the general items shop.
+            Welcome to the {storefrontTenant?.name || 'Parent'} Portal. Select your child&apos;s grade package below or skip directly to browsing the general items shop.
           </p>
         </div>
       </div>

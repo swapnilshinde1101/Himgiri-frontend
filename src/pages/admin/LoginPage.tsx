@@ -42,9 +42,9 @@ export default function AdminLoginPage() {
         {/* Header */}
         <div className="mb-8 text-center">
           <div className="inline-flex items-center justify-center h-16 w-16 rounded-2xl bg-blue-600 text-white mb-4 shadow-lg shadow-blue-200">
-            <span className="text-2xl font-bold italic">HG</span>
+            <span className="text-2xl font-bold italic">SK</span>
           </div>
-          <h1 className="text-2xl font-bold text-gray-900">Himgiri Goods</h1>
+          <h1 className="text-2xl font-bold text-gray-900">School Kit Portal</h1>
           <p className="text-sm text-gray-500 mt-1 uppercase tracking-wider font-semibold">Admin Portal</p>
         </div>
 
@@ -52,7 +52,7 @@ export default function AdminLoginPage() {
           <Input
             label="Email Address"
             type="email"
-            placeholder="admin@himgirigoods.com"
+            placeholder="admin@school.edu"
             error={errors.email?.message}
             {...register('email', {
               required: 'Email is required',

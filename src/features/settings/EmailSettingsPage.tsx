@@ -88,7 +88,7 @@ export default function EmailSettingsPage(): JSX.Element {
       setSmtpPort(settings.smtpPort || 587);
       setSmtpUsername(settings.smtpUsername || '');
       setSenderEmail(settings.senderEmail || '');
-      setSenderName(settings.senderName || 'Himgiri Goods & Uniforms');
+      setSenderName(settings.senderName || '');
       setEnableSsl(settings.enableSsl);
       setIsConfigured(settings.isConfigured);
 
@@ -309,7 +309,7 @@ export default function EmailSettingsPage(): JSX.Element {
               type="email"
               value={senderEmail}
               onChange={(e) => setSenderEmail(e.target.value)}
-              placeholder="noreply@himgirigoods.com"
+              placeholder="noreply@yourschool.edu"
               className="w-full px-3.5 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
             />
           </div>
@@ -323,7 +323,7 @@ export default function EmailSettingsPage(): JSX.Element {
               type="text"
               value={senderName}
               onChange={(e) => setSenderName(e.target.value)}
-              placeholder="Himgiri Goods & Uniforms"
+              placeholder="Your School Store Name"
               className="w-full px-3.5 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none"
             />
           </div>
