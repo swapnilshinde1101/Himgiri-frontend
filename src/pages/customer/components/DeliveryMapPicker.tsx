@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import type * as Leaflet from 'leaflet';
 import { MapPin } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { loadLeaflet } from '../../../utils/loadLeaflet';
@@ -30,8 +31,8 @@ export default function DeliveryMapPicker({
 }: Props) {
   const [showMap, setShowMap] = useState<boolean>(false);
   const [mapSearchVal, setMapSearchVal] = useState('');
-  const mapInstanceRef = useRef<any>(null);
-  const markerInstanceRef = useRef<any>(null);
+  const mapInstanceRef = useRef<Leaflet.Map | null>(null);
+  const markerInstanceRef = useRef<Leaflet.Marker | null>(null);
 
   // Kept in sync with the latest props on every render (not via a separate useEffect — a plain
   // assignment during render is safe for refs and takes effect immediately, no extra render
@@ -191,7 +192,7 @@ export default function DeliveryMapPicker({
         const marker = L.marker([defaultLat, defaultLng], { draggable: true, icon: redMarkerIcon }).addTo(map);
         markerInstanceRef.current = marker;
 
-        map.on('click', (e: any) => {
+        map.on('click', (e: Leaflet.LeafletMouseEvent) => {
           const { lat, lng } = e.latlng;
           marker.setLatLng([lat, lng]);
           onLocationChange({ lat: parseFloat(lat.toFixed(6)), lng: parseFloat(lng.toFixed(6)) });
