@@ -21,6 +21,7 @@ import type { OrganizationStatus, PlatformTenantSummary } from '../../types';
 import Button from '../../components/shared/Button';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import ActionModal from '../../components/shared/ActionModal';
+import QuotaUsageBar from '../../components/shared/QuotaUsageBar';
 import CreateTenantModal from './CreateTenantModal';
 
 const STATUS_BADGE: Record<OrganizationStatus, string> = {
@@ -116,26 +117,46 @@ export default function PlatformTenantsPage() {
                 </div>
               </div>
 
-              <span
-                className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
-                  STATUS_BADGE[tenant.status] || STATUS_BADGE.Active
-                }`}
-              >
-                {tenant.status}
-              </span>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {tenant.isTrialExpired && (
+                  <span className="text-xs font-bold px-2.5 py-1 rounded-full border bg-red-50 text-red-700 border-red-200">
+                    Trial Expired
+                  </span>
+                )}
+                <span
+                  className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
+                    STATUS_BADGE[tenant.status] || STATUS_BADGE.Active
+                  }`}
+                >
+                  {tenant.status}
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="flex items-center gap-2 bg-gray-50 rounded-xl px-3 py-2">
                 <Users className="h-4 w-4 text-gray-400" />
                 <span className="font-bold text-gray-700">{tenant.staffCount}</span>
-                <span className="text-gray-500">Staff</span>
+                <span className="text-gray-500">Active Staff</span>
               </div>
               <div className="flex items-center gap-2 bg-gray-50 rounded-xl px-3 py-2">
                 <ShoppingCart className="h-4 w-4 text-gray-400" />
                 <span className="font-bold text-gray-700">{tenant.orderCount}</span>
-                <span className="text-gray-500">Orders</span>
+                <span className="text-gray-500">Total Orders</span>
               </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <QuotaUsageBar
+                label="Orders this month"
+                current={tenant.ordersThisMonth ?? 0}
+                max={tenant.maxOrdersPerMonth}
+              />
+              <QuotaUsageBar
+                label="Staff seats"
+                current={tenant.staffCount}
+                max={tenant.maxStaffUsers}
+              />
             </div>
 
             {tenant.customDomain && (

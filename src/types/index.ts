@@ -117,6 +117,20 @@ export interface PlatformTenantSummary {
   staffCount: number;
   orderCount: number;
   createdAt: string;
+  ordersThisMonth?: number;
+  isTrialExpired?: boolean;
+}
+
+export interface TenantUsage {
+  planTier: string;
+  status: OrganizationStatus;
+  trialEndsAt?: string | null;
+  isTrialExpired: boolean;
+  trialDaysRemaining?: number | null;
+  ordersThisMonth: number;
+  maxOrdersPerMonth?: number | null;
+  activeStaffCount: number;
+  maxStaffUsers?: number | null;
 }
 
 export interface PlatformTenantDetail extends PlatformTenantSummary {

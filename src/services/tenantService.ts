@@ -10,6 +10,7 @@ import type {
   PlatformTenantDetail,
   PlatformTenantSummary,
   PublicTenantInfo,
+  TenantUsage,
   UpdatePaymentSettingsRequest,
   UpdateTenantRequest,
   UpdateWhatsAppSettingsRequest,
@@ -52,6 +53,12 @@ export const tenantService = {
       throw new Error(data.message || 'Failed to switch organization.');
     }
     return normalizeUserRole(data.data);
+  },
+
+  getUsage: async (): Promise<TenantUsage> => {
+    const { data } = await api.get<ApiResponse<TenantUsage>>('/tenant/usage');
+    if (data.statusCode !== 200 || !data.data) throw new Error(data.message || 'Failed to load plan usage.');
+    return data.data;
   },
 
   getBrandingSettings: async (): Promise<BrandingSettings> => {
