@@ -14,6 +14,7 @@ import {
   CreditCard,
   PlayCircle,
   PauseCircle,
+  History,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { tenantService } from '../../services/tenantService';
@@ -53,6 +54,12 @@ export default function TenantDetailPage() {
     enabled: !!id,
   });
 
+  const { data: auditLogs = [] } = useQuery({
+    queryKey: ['platform-tenant-audit-logs', id],
+    queryFn: () => tenantService.platform.getAuditLogs(id!),
+    enabled: !!id,
+  });
+
   const {
     register,
     handleSubmit,
@@ -67,6 +74,10 @@ export default function TenantDetailPage() {
       trialEndsAt: '',
       maxOrdersPerMonth: '',
       maxStaffUsers: '',
+      quotaHardStopEnabled: false,
+      quotaGracePercent: '0',
+      trialGraceDays: '3',
+      reason: '',
     },
   });
 
@@ -79,6 +90,10 @@ export default function TenantDetailPage() {
       trialEndsAt: tenant.trialEndsAt ? formatIsoToIstDateInput(tenant.trialEndsAt) : '',
       maxOrdersPerMonth: tenant.maxOrdersPerMonth != null ? String(tenant.maxOrdersPerMonth) : '',
       maxStaffUsers: tenant.maxStaffUsers != null ? String(tenant.maxStaffUsers) : '',
+      quotaHardStopEnabled: !!tenant.quotaHardStopEnabled,
+      quotaGracePercent: String(tenant.quotaGracePercent ?? 0),
+      trialGraceDays: String(tenant.trialGraceDays ?? 3),
+      reason: '',
     });
   }, [tenant, reset]);
 
@@ -93,10 +108,15 @@ export default function TenantDetailPage() {
           : null,
         maxOrdersPerMonth: values.maxOrdersPerMonth.trim() ? Number(values.maxOrdersPerMonth) : null,
         maxStaffUsers: values.maxStaffUsers.trim() ? Number(values.maxStaffUsers) : null,
+        quotaHardStopEnabled: values.quotaHardStopEnabled,
+        quotaGracePercent: Number(values.quotaGracePercent),
+        trialGraceDays: Number(values.trialGraceDays),
+        reason: values.reason.trim() || null,
       }),
     onSuccess: () => {
       toast.success('Organization details updated');
       qc.invalidateQueries({ queryKey: ['platform-tenant', id] });
+      qc.invalidateQueries({ queryKey: ['platform-tenant-audit-logs', id] });
       qc.invalidateQueries({ queryKey: ['platform-tenants'] });
       qc.invalidateQueries({ queryKey: ['platform-dashboard'] });
     },
@@ -117,6 +137,7 @@ export default function TenantDetailPage() {
     onSuccess: (_res, status) => {
       toast.success(`Organization status updated to ${status}`);
       qc.invalidateQueries({ queryKey: ['platform-tenant', id] });
+      qc.invalidateQueries({ queryKey: ['platform-tenant-audit-logs', id] });
       qc.invalidateQueries({ queryKey: ['platform-tenants'] });
       qc.invalidateQueries({ queryKey: ['platform-dashboard'] });
     },
@@ -155,9 +176,23 @@ export default function TenantDetailPage() {
           </button>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-3xl font-black text-gray-900 tracking-tight">{tenant.name}</h1>
-            {tenant.isTrialExpired && (
+            {tenant.isInTrialGracePeriod ? (
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full border bg-amber-50 text-amber-800 border-amber-200">
+                Trial Grace Period
+              </span>
+            ) : tenant.isTrialExpired ? (
               <span className="text-xs font-bold px-2.5 py-1 rounded-full border bg-red-50 text-red-700 border-red-200">
                 Trial Expired
+              </span>
+            ) : null}
+            {tenant.isInOrderGracePeriod && (
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full border bg-amber-50 text-amber-800 border-amber-200">
+                Order Grace
+              </span>
+            )}
+            {tenant.isOrderQuotaExceeded && !tenant.isInOrderGracePeriod && (
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full border bg-red-50 text-red-700 border-red-200">
+                {tenant.quotaHardStopEnabled ? 'Quota Hard-Blocked' : 'Quota Exceeded (Soft)'}
               </span>
             )}
           </div>
@@ -299,6 +334,42 @@ export default function TenantDetailPage() {
           />
         </div>
 
+        <div className="rounded-xl border border-gray-200 bg-gray-50/70 p-4 space-y-4">
+          <label className="flex items-start gap-2.5 text-sm font-semibold text-gray-800 cursor-pointer">
+            <input type="checkbox" {...register('quotaHardStopEnabled')} className="h-4 w-4 mt-0.5 rounded" />
+            <span>
+              Enable Hard-Stop on Monthly Order Quota
+              <span className="block text-xs font-normal text-gray-500 mt-0.5">
+                When disabled (default), hitting the monthly order cap only warns tenant admins so peak school rushes are never blocked.
+              </span>
+            </span>
+          </label>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <Input
+              label="Quota Grace % (0–100)"
+              type="number"
+              min={0}
+              max={100}
+              error={errors.quotaGracePercent?.message}
+              {...register('quotaGracePercent')}
+            />
+            <Input
+              label="Trial Grace Days (0–30)"
+              type="number"
+              min={0}
+              max={30}
+              error={errors.trialGraceDays?.message}
+              {...register('trialGraceDays')}
+            />
+            <Input
+              label="Change Reason (optional)"
+              placeholder="e.g. Annual school rush expansion"
+              error={errors.reason?.message}
+              {...register('reason')}
+            />
+          </div>
+        </div>
+
         {tenant.customDomain && (
           <div className="flex items-center justify-between bg-indigo-50/70 border border-indigo-100 rounded-xl px-4 py-3 text-xs">
             <div className="flex items-center gap-2 font-medium text-gray-700">
@@ -325,6 +396,54 @@ export default function TenantDetailPage() {
           </Button>
         </div>
       </form>
+
+      <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
+        <div className="flex items-center gap-2">
+          <History className="h-5 w-5 text-indigo-600" />
+          <h2 className="text-lg font-black text-gray-900">Subscription & Quota Audit Log</h2>
+        </div>
+
+        {auditLogs.length === 0 ? (
+          <p className="text-sm text-gray-500">No subscription or quota changes recorded yet.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-gray-100 text-gray-400 uppercase tracking-wider">
+                  <th className="py-2 pr-3 font-bold">When (IST)</th>
+                  <th className="py-2 pr-3 font-bold">Action</th>
+                  <th className="py-2 pr-3 font-bold">Field</th>
+                  <th className="py-2 pr-3 font-bold">Change</th>
+                  <th className="py-2 pr-3 font-bold">Actor</th>
+                  <th className="py-2 font-bold">Reason</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-50">
+                {auditLogs.map((log) => (
+                  <tr key={log.id} className="text-gray-700 align-top">
+                    <td className="py-2.5 pr-3 whitespace-nowrap font-mono text-[11px] text-gray-500">
+                      {new Intl.DateTimeFormat('en-IN', {
+                        timeZone: 'Asia/Kolkata',
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      }).format(new Date(log.createdAt))}
+                    </td>
+                    <td className="py-2.5 pr-3 font-bold whitespace-nowrap">{log.action}</td>
+                    <td className="py-2.5 pr-3 font-mono whitespace-nowrap">{log.fieldName}</td>
+                    <td className="py-2.5 pr-3 max-w-xs break-words">
+                      <span className="text-gray-400">{log.oldValue ?? '—'}</span>
+                      <span className="mx-1.5 text-gray-300">→</span>
+                      <span className="font-semibold text-gray-900">{log.newValue ?? '—'}</span>
+                    </td>
+                    <td className="py-2.5 pr-3 whitespace-nowrap text-gray-500">{log.actorEmail ?? 'System'}</td>
+                    <td className="py-2.5 text-gray-500">{log.reason ?? '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
 
       <ActionModal
         isOpen={!!pendingStatus}

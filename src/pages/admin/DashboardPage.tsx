@@ -78,11 +78,27 @@ export default function DashboardPage() {
       </div>
 
       {/* Trial Status Banner */}
-      {usage?.isTrialExpired && (
+      {usage?.isTrialExpired && usage.isInTrialGracePeriod && (
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-900 flex items-start gap-3">
+          <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
+          <div>
+            <p className="font-bold">
+              Your free trial has expired — grace period active
+              {usage.trialGraceEndsAt
+                ? ` until ${new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium' }).format(new Date(usage.trialGraceEndsAt))}`
+                : ''}
+            </p>
+            <p className="text-xs text-amber-800 mt-0.5">
+              Orders are temporarily still accepted during the grace window. Activate your plan before it ends to avoid pausing checkout.
+            </p>
+          </div>
+        </div>
+      )}
+      {usage?.isTrialExpired && !usage.isInTrialGracePeriod && (
         <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800 flex items-start gap-3">
           <ShieldAlert className="h-5 w-5 shrink-0 text-red-600 mt-0.5" />
           <div>
-            <p className="font-bold">Your free trial has expired</p>
+            <p className="font-bold">Your free trial and grace period have expired</p>
             <p className="text-xs text-red-700 mt-0.5">
               New storefront orders and staff additions are paused. Contact your platform administrator to activate your plan.
             </p>
@@ -102,6 +118,35 @@ export default function DashboardPage() {
           </div>
         </div>
       )}
+      {usage?.isOrderHardBlocked && (
+        <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-800 flex items-start gap-3">
+          <ShieldAlert className="h-5 w-5 shrink-0 text-red-600 mt-0.5" />
+          <div>
+            <p className="font-bold">Monthly order limit reached (checkout paused)</p>
+            <p className="text-xs text-red-700 mt-0.5">
+              Orders this month: {usage.ordersThisMonth} / {usage.effectiveOrderLimit ?? usage.maxOrdersPerMonth}. Contact your platform administrator to upgrade your plan.
+            </p>
+          </div>
+        </div>
+      )}
+      {usage && !usage.isOrderHardBlocked && (usage.isInOrderGracePeriod || usage.isOrderQuotaExceeded) && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900 flex items-start gap-3">
+          <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
+          <div>
+            <p className="font-bold">
+              {usage.isInOrderGracePeriod
+                ? 'Monthly order quota exceeded — grace allowance active'
+                : 'Monthly order quota exceeded (soft-warning mode)'}
+            </p>
+            <p className="text-xs text-amber-800 mt-0.5">
+              Storefront checkout is still accepting orders ({usage.ordersThisMonth} / {usage.maxOrdersPerMonth}).
+              {usage.isInOrderGracePeriod && usage.effectiveOrderLimit != null
+                ? ` Hard-stop triggers at ${usage.effectiveOrderLimit} orders.`
+                : ' Consider upgrading your plan tier soon.'}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Plan & Quota Usage */}
       {usage && (
@@ -111,9 +156,18 @@ export default function DashboardPage() {
               <h2 className="text-sm font-black uppercase tracking-wider text-gray-800">Plan & Monthly Usage</h2>
               <p className="text-xs text-gray-500">Orders reset at the start of each calendar month (IST).</p>
             </div>
-            <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 border border-gray-200">
-              {usage.planTier} • {usage.status}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {usage.maxOrdersPerMonth != null && (
+                <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">
+                  {usage.quotaHardStopEnabled
+                    ? `Hard Stop${usage.quotaGracePercent ? ` (+${usage.quotaGracePercent}% grace)` : ''}`
+                    : 'Soft Warning'}
+                </span>
+              )}
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-gray-100 text-gray-700 border border-gray-200">
+                {usage.planTier} • {usage.status}
+              </span>
+            </div>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <QuotaUsageBar

@@ -127,12 +127,25 @@ export default function PlatformTenantsPage() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                {tenant.isTrialExpired && (
+              <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                {tenant.isInTrialGracePeriod ? (
+                  <span className="text-xs font-bold px-2.5 py-1 rounded-full border bg-amber-50 text-amber-800 border-amber-200">
+                    Trial Grace
+                  </span>
+                ) : tenant.isTrialExpired ? (
                   <span className="text-xs font-bold px-2.5 py-1 rounded-full border bg-red-50 text-red-700 border-red-200">
                     Trial Expired
                   </span>
-                )}
+                ) : null}
+                {tenant.isInOrderGracePeriod ? (
+                  <span className="text-xs font-bold px-2.5 py-1 rounded-full border bg-amber-50 text-amber-800 border-amber-200">
+                    Order Grace
+                  </span>
+                ) : tenant.isOrderQuotaExceeded ? (
+                  <span className="text-xs font-bold px-2.5 py-1 rounded-full border bg-red-50 text-red-700 border-red-200">
+                    {tenant.quotaHardStopEnabled ? 'Quota Blocked' : 'Soft Limit'}
+                  </span>
+                ) : null}
                 <span
                   className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
                     STATUS_BADGE[tenant.status] || STATUS_BADGE.Active

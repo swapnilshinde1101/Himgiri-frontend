@@ -119,6 +119,25 @@ export interface PlatformTenantSummary {
   createdAt: string;
   ordersThisMonth?: number;
   isTrialExpired?: boolean;
+  quotaHardStopEnabled?: boolean;
+  quotaGracePercent?: number;
+  trialGraceDays?: number;
+  isInTrialGracePeriod?: boolean;
+  isInOrderGracePeriod?: boolean;
+  isOrderQuotaExceeded?: boolean;
+}
+
+export interface TenantSubscriptionAuditLog {
+  id: string;
+  organizationId: string;
+  actorUserId?: string | null;
+  actorEmail?: string | null;
+  action: string;
+  fieldName: string;
+  oldValue?: string | null;
+  newValue?: string | null;
+  reason?: string | null;
+  createdAt: string;
 }
 
 export interface TenantUsage {
@@ -131,6 +150,16 @@ export interface TenantUsage {
   maxOrdersPerMonth?: number | null;
   activeStaffCount: number;
   maxStaffUsers?: number | null;
+  quotaHardStopEnabled?: boolean;
+  quotaGracePercent?: number;
+  trialGraceDays?: number;
+  trialGraceEndsAt?: string | null;
+  isInTrialGracePeriod?: boolean;
+  isTrialHardBlocked?: boolean;
+  effectiveOrderLimit?: number | null;
+  isInOrderGracePeriod?: boolean;
+  isOrderQuotaExceeded?: boolean;
+  isOrderHardBlocked?: boolean;
 }
 
 export interface PlatformTrialAlert {
@@ -217,6 +246,9 @@ export interface CreateTenantRequest {
   maxOrdersPerMonth?: number | null;
   maxStaffUsers?: number | null;
   trialEndsAt?: string | null;
+  quotaHardStopEnabled?: boolean;
+  quotaGracePercent?: number;
+  trialGraceDays?: number;
   reuseExistingAdminUser?: boolean;
 }
 
@@ -227,6 +259,10 @@ export interface UpdateTenantRequest {
   trialEndsAt?: string | null;
   maxOrdersPerMonth?: number | null;
   maxStaffUsers?: number | null;
+  quotaHardStopEnabled?: boolean;
+  quotaGracePercent?: number;
+  trialGraceDays?: number;
+  reason?: string | null;
 }
 
 // ── Auth ──

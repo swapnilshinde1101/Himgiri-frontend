@@ -11,6 +11,7 @@ import type {
   PlatformTenantDetail,
   PlatformTenantSummary,
   PublicTenantInfo,
+  TenantSubscriptionAuditLog,
   TenantUsage,
   UpdatePaymentSettingsRequest,
   UpdateTenantRequest,
@@ -129,8 +130,14 @@ export const tenantService = {
       await api.put(`/platform/tenants/${id}`, payload);
     },
 
-    updateStatus: async (id: string, status: OrganizationStatus, isActive = true): Promise<void> => {
-      await api.post(`/platform/tenants/${id}/status`, { status, isActive });
+    getAuditLogs: async (id: string): Promise<TenantSubscriptionAuditLog[]> => {
+      const { data } = await api.get<ApiResponse<TenantSubscriptionAuditLog[]>>(`/platform/tenants/${id}/audit-logs`);
+      if (data.statusCode !== 200 || !data.data) throw new Error(data.message || 'Failed to fetch audit logs.');
+      return data.data;
+    },
+
+    updateStatus: async (id: string, status: OrganizationStatus, isActive = true, reason?: string): Promise<void> => {
+      await api.post(`/platform/tenants/${id}/status`, { status, isActive, reason });
     },
 
     verifyDomain: async (id: string, isVerified: boolean): Promise<void> => {
