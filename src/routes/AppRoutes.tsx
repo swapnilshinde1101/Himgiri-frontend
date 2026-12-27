@@ -38,7 +38,6 @@ const StaffReportsPage = lazy(() => import('../features/reports/StaffReportsPage
 
 // Settings features
 const SettingsDashboard = lazy(() => import('../features/settings/SettingsDashboard'));
-const AccountSettingsPage = lazy(() => import('../features/settings/AccountSettingsPage'));
 const EntitySettingsPage = lazy(() => import('../features/settings/EntitySettingsPage'));
 const GstRatesPage = lazy(() => import('../features/settings/GstRatesPage'));
 const StaffSettingsPage = lazy(() => import('../features/settings/StaffSettingsPage'));
@@ -152,7 +151,6 @@ export default function AppRoutes() {
             }
           >
             <Route index element={<Navigate to="entity" replace />} />
-            <Route path="accounts" element={<AccountSettingsPage />} />
             <Route path="entity" element={<EntitySettingsPage />} />
             <Route path="branding" element={<BrandingSettingsPage />} />
             <Route path="payments" element={<PaymentSettingsPage />} />
