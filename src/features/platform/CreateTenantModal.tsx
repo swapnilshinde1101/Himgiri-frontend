@@ -1,8 +1,13 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { tenantService } from '../../services/tenantService';
-import type { PaymentMode } from '../../types';
+import {
+  createTenantSchema,
+  type CreateTenantFormValues,
+} from '../../utils/tenantSchemas';
 import Input from '../../components/shared/forms/Input';
 import Button from '../../components/shared/Button';
 
@@ -12,61 +17,58 @@ interface CreateTenantModalProps {
   onCreated: () => void;
 }
 
+const DEFAULT_VALUES: CreateTenantFormValues = {
+  name: '',
+  slug: '',
+  adminName: '',
+  adminEmail: '',
+  adminPassword: '',
+  invoicePrefix: '',
+  customDomain: '',
+  paymentMode: 'PlatformManaged',
+  primaryColor: '#0F172A',
+  secondaryColor: '#4F46E5',
+  reuseExistingAdminUser: false,
+};
+
 export default function CreateTenantModal({ isOpen, onClose, onCreated }: CreateTenantModalProps) {
-  const [name, setName] = useState('');
-  const [slug, setSlug] = useState('');
-  const [adminName, setAdminName] = useState('');
-  const [adminEmail, setAdminEmail] = useState('');
-  const [adminPassword, setAdminPassword] = useState('');
-  const [invoicePrefix, setInvoicePrefix] = useState('');
-  const [customDomain, setCustomDomain] = useState('');
-  const [paymentMode, setPaymentMode] = useState<PaymentMode>('PlatformManaged');
-  const [primaryColor, setPrimaryColor] = useState('#0F172A');
-  const [secondaryColor, setSecondaryColor] = useState('#4F46E5');
-  const [reuseExistingAdminUser, setReuseExistingAdminUser] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    getValues,
+    setValue,
+    reset,
+    formState: { errors },
+  } = useForm<CreateTenantFormValues>({
+    resolver: zodResolver(createTenantSchema),
+    defaultValues: DEFAULT_VALUES,
+  });
+
+  const reuseExistingAdminUser = watch('reuseExistingAdminUser');
 
   if (!isOpen) return null;
 
-  const handleNameChange = (value: string) => {
-    setName(value);
-    if (!slug) {
-      setSlug(
-        value
-          .toLowerCase()
-          .replace(/[^a-z0-9]+/g, '-')
-          .replace(/^-+|-+$/g, '')
-          .slice(0, 40)
-      );
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const onSubmit = async (values: CreateTenantFormValues) => {
     setSaving(true);
     try {
       await tenantService.platform.createTenant({
-        name: name.trim(),
-        slug: slug.trim().toLowerCase(),
-        adminName: adminName.trim(),
-        adminEmail: adminEmail.trim(),
-        adminPassword: reuseExistingAdminUser ? undefined : adminPassword.trim(),
-        invoicePrefix: invoicePrefix.trim() || undefined,
-        customDomain: customDomain.trim() || undefined,
-        paymentMode,
-        primaryColor,
-        secondaryColor,
-        reuseExistingAdminUser,
+        name: values.name.trim(),
+        slug: values.slug.trim().toLowerCase(),
+        adminName: values.adminName.trim(),
+        adminEmail: values.adminEmail.trim(),
+        adminPassword: values.reuseExistingAdminUser ? undefined : values.adminPassword.trim(),
+        invoicePrefix: values.invoicePrefix.trim() || undefined,
+        customDomain: values.customDomain.trim() || undefined,
+        paymentMode: values.paymentMode,
+        primaryColor: values.primaryColor,
+        secondaryColor: values.secondaryColor,
+        reuseExistingAdminUser: values.reuseExistingAdminUser,
       });
       toast.success('Organization onboarded successfully');
-      setName('');
-      setSlug('');
-      setAdminName('');
-      setAdminEmail('');
-      setAdminPassword('');
-      setInvoicePrefix('');
-      setCustomDomain('');
-      setReuseExistingAdminUser(false);
+      reset(DEFAULT_VALUES);
       onCreated();
     } catch {
       // Handled by api.ts interceptor
@@ -85,49 +87,59 @@ export default function CreateTenantModal({ isOpen, onClose, onCreated }: Create
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form noValidate onSubmit={handleSubmit(onSubmit)} className="p-6 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label="Organization / School Name"
-              required
-              value={name}
-              onChange={(e) => handleNameChange(e.target.value)}
               placeholder="e.g. St. Xavier School"
+              error={errors.name?.message}
+              {...register('name', {
+                onChange: (e) => {
+                  if (!getValues('slug')) {
+                    const nextSlug = String(e.target.value)
+                      .toLowerCase()
+                      .replace(/[^a-z0-9]+/g, '-')
+                      .replace(/^-+|-+$/g, '')
+                      .slice(0, 40);
+                    setValue('slug', nextSlug, { shouldValidate: true });
+                  }
+                },
+              })}
             />
             <Input
               label="URL Slug"
-              required
-              value={slug}
-              onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''))}
               placeholder="st-xavier"
+              error={errors.slug?.message}
+              {...register('slug', {
+                onChange: (e) => {
+                  setValue(
+                    'slug',
+                    String(e.target.value).toLowerCase().replace(/[^a-z0-9-]/g, ''),
+                    { shouldValidate: true }
+                  );
+                },
+              })}
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label="Initial Admin Name"
-              required
-              value={adminName}
-              onChange={(e) => setAdminName(e.target.value)}
               placeholder="Principal Name"
+              error={errors.adminName?.message}
+              {...register('adminName')}
             />
             <Input
               label="Initial Admin Email"
               type="email"
-              required
-              value={adminEmail}
-              onChange={(e) => setAdminEmail(e.target.value)}
               placeholder="admin@school.edu"
+              error={errors.adminEmail?.message}
+              {...register('adminEmail')}
             />
           </div>
 
           <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={reuseExistingAdminUser}
-              onChange={(e) => setReuseExistingAdminUser(e.target.checked)}
-              className="h-4 w-4 rounded"
-            />
+            <input type="checkbox" {...register('reuseExistingAdminUser')} className="h-4 w-4 rounded" />
             Attach an existing admin user account (multi-organization operator)
           </label>
 
@@ -136,33 +148,34 @@ export default function CreateTenantModal({ isOpen, onClose, onCreated }: Create
               <Input
                 label="Initial Password (min 8 chars)"
                 type="password"
-                required
-                minLength={8}
-                value={adminPassword}
-                onChange={(e) => setAdminPassword(e.target.value)}
                 placeholder="••••••••"
+                error={errors.adminPassword?.message}
+                {...register('adminPassword')}
               />
             )}
             <Input
               label="Invoice Prefix"
-              value={invoicePrefix}
-              onChange={(e) => setInvoicePrefix(e.target.value.toUpperCase())}
               placeholder="SXV"
+              error={errors.invoicePrefix?.message}
+              {...register('invoicePrefix', {
+                onChange: (e) => {
+                  setValue('invoicePrefix', String(e.target.value).toUpperCase());
+                },
+              })}
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label="Custom Domain (optional)"
-              value={customDomain}
-              onChange={(e) => setCustomDomain(e.target.value)}
               placeholder="store.school.edu"
+              error={errors.customDomain?.message}
+              {...register('customDomain')}
             />
             <div className="space-y-1">
               <label className="text-sm font-medium text-gray-700">Payment Mode</label>
               <select
-                value={paymentMode}
-                onChange={(e) => setPaymentMode(e.target.value as PaymentMode)}
+                {...register('paymentMode')}
                 className="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
                 <option value="PlatformManaged">Platform Managed</option>
@@ -176,19 +189,19 @@ export default function CreateTenantModal({ isOpen, onClose, onCreated }: Create
               <label className="text-sm font-medium text-gray-700">Primary Color</label>
               <input
                 type="color"
-                value={primaryColor}
-                onChange={(e) => setPrimaryColor(e.target.value)}
+                {...register('primaryColor')}
                 className="h-10 w-full rounded-md border border-gray-300 cursor-pointer"
               />
+              {errors.primaryColor && <p className="text-xs text-red-500">{errors.primaryColor.message}</p>}
             </div>
             <div className="space-y-1">
               <label className="text-sm font-medium text-gray-700">Secondary Color</label>
               <input
                 type="color"
-                value={secondaryColor}
-                onChange={(e) => setSecondaryColor(e.target.value)}
+                {...register('secondaryColor')}
                 className="h-10 w-full rounded-md border border-gray-300 cursor-pointer"
               />
+              {errors.secondaryColor && <p className="text-xs text-red-500">{errors.secondaryColor.message}</p>}
             </div>
           </div>
 

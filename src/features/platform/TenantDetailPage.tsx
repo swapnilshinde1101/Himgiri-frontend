@@ -1,4 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -14,6 +16,10 @@ import {
 import toast from 'react-hot-toast';
 import { tenantService } from '../../services/tenantService';
 import { useAuthStore } from '../../store/authStore';
+import {
+  updateTenantSchema,
+  type UpdateTenantFormValues,
+} from '../../utils/tenantSchemas';
 import Input from '../../components/shared/forms/Input';
 import Button from '../../components/shared/Button';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
@@ -30,32 +36,44 @@ export default function TenantDetailPage() {
     enabled: !!id,
   });
 
-  const [name, setName] = useState('');
-  const [customDomain, setCustomDomain] = useState('');
-  const [planTier, setPlanTier] = useState('Standard');
-  const [trialEndsAt, setTrialEndsAt] = useState('');
-  const [maxOrdersPerMonth, setMaxOrdersPerMonth] = useState('');
-  const [maxStaffUsers, setMaxStaffUsers] = useState('');
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<UpdateTenantFormValues>({
+    resolver: zodResolver(updateTenantSchema),
+    defaultValues: {
+      name: '',
+      customDomain: '',
+      planTier: 'Standard',
+      trialEndsAt: '',
+      maxOrdersPerMonth: '',
+      maxStaffUsers: '',
+    },
+  });
 
   useEffect(() => {
     if (!tenant) return;
-    setName(tenant.name || '');
-    setCustomDomain(tenant.customDomain || '');
-    setPlanTier(tenant.planTier || 'Standard');
-    setTrialEndsAt(tenant.trialEndsAt ? tenant.trialEndsAt.slice(0, 10) : '');
-    setMaxOrdersPerMonth(tenant.maxOrdersPerMonth != null ? String(tenant.maxOrdersPerMonth) : '');
-    setMaxStaffUsers(tenant.maxStaffUsers != null ? String(tenant.maxStaffUsers) : '');
-  }, [tenant]);
+    reset({
+      name: tenant.name || '',
+      customDomain: tenant.customDomain || '',
+      planTier: tenant.planTier || 'Standard',
+      trialEndsAt: tenant.trialEndsAt ? tenant.trialEndsAt.slice(0, 10) : '',
+      maxOrdersPerMonth: tenant.maxOrdersPerMonth != null ? String(tenant.maxOrdersPerMonth) : '',
+      maxStaffUsers: tenant.maxStaffUsers != null ? String(tenant.maxStaffUsers) : '',
+    });
+  }, [tenant, reset]);
 
   const updateMutation = useMutation({
-    mutationFn: () =>
+    mutationFn: (values: UpdateTenantFormValues) =>
       tenantService.platform.updateTenant(id!, {
-        name: name.trim(),
-        customDomain: customDomain.trim() || null,
-        planTier: planTier.trim() || 'Standard',
-        trialEndsAt: trialEndsAt ? new Date(`${trialEndsAt}T00:00:00Z`).toISOString() : null,
-        maxOrdersPerMonth: maxOrdersPerMonth ? Number(maxOrdersPerMonth) : null,
-        maxStaffUsers: maxStaffUsers ? Number(maxStaffUsers) : null,
+        name: values.name.trim(),
+        customDomain: values.customDomain.trim() || null,
+        planTier: values.planTier.trim() || 'Standard',
+        trialEndsAt: values.trialEndsAt ? new Date(`${values.trialEndsAt}T00:00:00Z`).toISOString() : null,
+        maxOrdersPerMonth: values.maxOrdersPerMonth.trim() ? Number(values.maxOrdersPerMonth) : null,
+        maxStaffUsers: values.maxStaffUsers.trim() ? Number(values.maxStaffUsers) : null,
       }),
     onSuccess: () => {
       toast.success('Organization details updated');
@@ -150,10 +168,8 @@ export default function TenantDetailPage() {
       </div>
 
       <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          updateMutation.mutate();
-        }}
+        noValidate
+        onSubmit={handleSubmit((values) => updateMutation.mutate(values))}
         className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-5"
       >
         <h2 className="text-lg font-black text-gray-900">Plan, Domain & Quotas</h2>
@@ -161,15 +177,13 @@ export default function TenantDetailPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input
             label="Organization Name"
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+            error={errors.name?.message}
+            {...register('name')}
           />
           <div className="space-y-1">
             <label className="text-sm font-medium text-gray-700">Plan Tier</label>
             <select
-              value={planTier}
-              onChange={(e) => setPlanTier(e.target.value)}
+              {...register('planTier')}
               className="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             >
               <option value="Trial">Trial</option>
@@ -181,30 +195,30 @@ export default function TenantDetailPage() {
 
           <Input
             label="Custom Domain (optional)"
-            value={customDomain}
-            onChange={(e) => setCustomDomain(e.target.value)}
             placeholder="store.school.edu"
+            error={errors.customDomain?.message}
+            {...register('customDomain')}
           />
           <Input
             label="Trial Ends At (optional)"
             type="date"
-            value={trialEndsAt}
-            onChange={(e) => setTrialEndsAt(e.target.value)}
+            error={errors.trialEndsAt?.message}
+            {...register('trialEndsAt')}
           />
 
           <Input
             label="Max Orders / Month (blank = unlimited)"
             type="number"
             min={1}
-            value={maxOrdersPerMonth}
-            onChange={(e) => setMaxOrdersPerMonth(e.target.value)}
+            error={errors.maxOrdersPerMonth?.message}
+            {...register('maxOrdersPerMonth')}
           />
           <Input
             label="Max Staff Users (blank = unlimited)"
             type="number"
             min={1}
-            value={maxStaffUsers}
-            onChange={(e) => setMaxStaffUsers(e.target.value)}
+            error={errors.maxStaffUsers?.message}
+            {...register('maxStaffUsers')}
           />
         </div>
 

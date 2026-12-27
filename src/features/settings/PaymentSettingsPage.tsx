@@ -1,9 +1,14 @@
-import React, { useEffect, useState } from 'react';
+import { useEffect } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { CreditCard, Copy, Save, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { tenantService } from '../../services/tenantService';
-import type { PaymentMode } from '../../types';
+import {
+  paymentSettingsSchema,
+  type PaymentSettingsFormValues,
+} from '../../utils/tenantSchemas';
 import Input from '../../components/shared/forms/Input';
 import Button from '../../components/shared/Button';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
@@ -15,43 +20,59 @@ export default function PaymentSettingsPage() {
     queryFn: () => tenantService.getPaymentSettings(),
   });
 
-  const [paymentMode, setPaymentMode] = useState<PaymentMode>('PlatformManaged');
-  const [provider, setProvider] = useState('Jodo');
-  const [baseUrl, setBaseUrl] = useState('');
-  const [subMerchantId, setSubMerchantId] = useState('');
-  const [apiKey, setApiKey] = useState('');
-  const [webhookSecret, setWebhookSecret] = useState('');
-  const [isEnabled, setIsEnabled] = useState(false);
-  const [isLiveMode, setIsLiveMode] = useState(false);
+  const {
+    register,
+    handleSubmit,
+    reset,
+    watch,
+    setValue,
+    formState: { errors },
+  } = useForm<PaymentSettingsFormValues>({
+    resolver: zodResolver(paymentSettingsSchema),
+    defaultValues: {
+      paymentMode: 'PlatformManaged',
+      provider: 'Jodo',
+      baseUrl: '',
+      subMerchantId: '',
+      apiKey: '',
+      webhookSecret: '',
+      isEnabled: false,
+      isLiveMode: false,
+    },
+  });
+
+  const paymentMode = watch('paymentMode');
 
   useEffect(() => {
     if (!data) return;
-    setPaymentMode(data.paymentMode);
-    setProvider(data.provider || 'Jodo');
-    setBaseUrl(data.baseUrl || '');
-    setSubMerchantId(data.subMerchantId || '');
-    setIsEnabled(data.isEnabled);
-    setIsLiveMode(data.isLiveMode);
-    setApiKey('');
-    setWebhookSecret('');
-  }, [data]);
+    reset({
+      paymentMode: data.paymentMode,
+      provider: data.provider || 'Jodo',
+      baseUrl: data.baseUrl || '',
+      subMerchantId: data.subMerchantId || '',
+      apiKey: '',
+      webhookSecret: '',
+      isEnabled: data.isEnabled,
+      isLiveMode: data.isLiveMode,
+    });
+  }, [data, reset]);
 
   const saveMutation = useMutation({
-    mutationFn: () =>
+    mutationFn: (values: PaymentSettingsFormValues) =>
       tenantService.updatePaymentSettings({
-        paymentMode,
-        provider: provider.trim() || 'Jodo',
-        baseUrl: baseUrl.trim() || undefined,
-        subMerchantId: subMerchantId.trim() || undefined,
-        apiKey: apiKey.trim() || undefined,
-        webhookSecret: webhookSecret.trim() || undefined,
-        isEnabled,
-        isLiveMode,
+        paymentMode: values.paymentMode,
+        provider: values.provider.trim() || 'Jodo',
+        baseUrl: values.baseUrl.trim() || undefined,
+        subMerchantId: values.subMerchantId.trim() || undefined,
+        apiKey: values.apiKey.trim() || undefined,
+        webhookSecret: values.webhookSecret.trim() || undefined,
+        isEnabled: values.isEnabled,
+        isLiveMode: values.isLiveMode,
       }),
     onSuccess: () => {
       toast.success('Payment settings saved');
-      setApiKey('');
-      setWebhookSecret('');
+      setValue('apiKey', '');
+      setValue('webhookSecret', '');
       qc.invalidateQueries({ queryKey: ['payment-settings'] });
     },
   });
@@ -66,10 +87,8 @@ export default function PaymentSettingsPage() {
 
   return (
     <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        saveMutation.mutate();
-      }}
+      noValidate
+      onSubmit={handleSubmit((values) => saveMutation.mutate(values))}
       className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-6 max-w-3xl"
     >
       <div className="flex items-center gap-3">
@@ -110,8 +129,7 @@ export default function PaymentSettingsPage() {
         <div className="space-y-1">
           <label className="text-sm font-medium text-gray-700">Payment Mode</label>
           <select
-            value={paymentMode}
-            onChange={(e) => setPaymentMode(e.target.value as PaymentMode)}
+            {...register('paymentMode')}
             className="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
           >
             <option value="PlatformManaged">Platform Managed</option>
@@ -121,22 +139,22 @@ export default function PaymentSettingsPage() {
 
         <Input
           label="Provider"
-          value={provider}
-          onChange={(e) => setProvider(e.target.value)}
           placeholder="Jodo"
+          error={errors.provider?.message}
+          {...register('provider')}
         />
 
         <Input
           label="Gateway Base URL (optional)"
-          value={baseUrl}
-          onChange={(e) => setBaseUrl(e.target.value)}
           placeholder="https://pay.jodo.in"
+          error={errors.baseUrl?.message}
+          {...register('baseUrl')}
         />
 
         <Input
           label="Sub-Merchant ID (optional)"
-          value={subMerchantId}
-          onChange={(e) => setSubMerchantId(e.target.value)}
+          error={errors.subMerchantId?.message}
+          {...register('subMerchantId')}
         />
       </div>
 
@@ -146,9 +164,9 @@ export default function PaymentSettingsPage() {
             <Input
               label="API Key"
               type="password"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
               placeholder={data?.hasApiKey ? '•••••••• (saved — leave blank to keep)' : 'Enter merchant API key'}
+              error={errors.apiKey?.message}
+              {...register('apiKey')}
             />
             {data?.hasApiKey && (
               <p className="text-xs text-emerald-600 flex items-center gap-1 font-medium">
@@ -161,9 +179,9 @@ export default function PaymentSettingsPage() {
             <Input
               label="Webhook Secret"
               type="password"
-              value={webhookSecret}
-              onChange={(e) => setWebhookSecret(e.target.value)}
               placeholder={data?.hasWebhookSecret ? '•••••••• (saved — leave blank to keep)' : 'Enter webhook secret'}
+              error={errors.webhookSecret?.message}
+              {...register('webhookSecret')}
             />
             {data?.hasWebhookSecret && (
               <p className="text-xs text-emerald-600 flex items-center gap-1 font-medium">
@@ -176,11 +194,11 @@ export default function PaymentSettingsPage() {
 
       <div className="flex flex-wrap items-center gap-6">
         <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 cursor-pointer">
-          <input type="checkbox" checked={isEnabled} onChange={(e) => setIsEnabled(e.target.checked)} className="h-4 w-4 rounded" />
+          <input type="checkbox" {...register('isEnabled')} className="h-4 w-4 rounded" />
           Gateway Enabled
         </label>
         <label className="flex items-center gap-2 text-sm font-semibold text-gray-700 cursor-pointer">
-          <input type="checkbox" checked={isLiveMode} onChange={(e) => setIsLiveMode(e.target.checked)} className="h-4 w-4 rounded" />
+          <input type="checkbox" {...register('isLiveMode')} className="h-4 w-4 rounded" />
           Live Mode
         </label>
       </div>
