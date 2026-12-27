@@ -133,6 +133,66 @@ export interface TenantUsage {
   maxStaffUsers?: number | null;
 }
 
+export interface PlatformTrialAlert {
+  id: string;
+  name: string;
+  slug: string;
+  planTier: string;
+  trialEndsAt: string;
+  daysRemaining: number;
+  isExpired: boolean;
+}
+
+export interface PlatformQuotaAlert {
+  id: string;
+  name: string;
+  slug: string;
+  planTier: string;
+  ordersThisMonth: number;
+  maxOrdersPerMonth?: number | null;
+  orderUsagePercent?: number | null;
+  activeStaffCount: number;
+  maxStaffUsers?: number | null;
+  staffUsagePercent?: number | null;
+}
+
+export interface PlatformTopTenant {
+  id: string;
+  name: string;
+  slug: string;
+  status: OrganizationStatus;
+  planTier: string;
+  ordersThisMonth: number;
+  gmvThisMonth: number;
+  activeStaffCount: number;
+}
+
+export interface PlatformRecentTenant {
+  id: string;
+  name: string;
+  slug: string;
+  status: OrganizationStatus;
+  planTier: string;
+  createdAt: string;
+}
+
+export interface PlatformDashboard {
+  totalOrganizations: number;
+  activeOrganizations: number;
+  trialOrganizations: number;
+  suspendedOrganizations: number;
+  expiredTrialOrganizations: number;
+  totalActiveStaff: number;
+  ordersThisMonth: number;
+  ordersLastMonth: number;
+  gmvThisMonth: number;
+  gmvLastMonth: number;
+  expiringTrials: PlatformTrialAlert[];
+  nearQuotaTenants: PlatformQuotaAlert[];
+  topTenantsThisMonth: PlatformTopTenant[];
+  recentOrganizations: PlatformRecentTenant[];
+}
+
 export interface PlatformTenantDetail extends PlatformTenantSummary {
   branding?: BrandingSettings | null;
   paymentMode: PaymentMode;

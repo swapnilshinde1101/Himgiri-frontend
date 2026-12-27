@@ -7,6 +7,7 @@ import type {
   CreateTenantRequest,
   OrganizationStatus,
   PaymentSettings,
+  PlatformDashboard,
   PlatformTenantDetail,
   PlatformTenantSummary,
   PublicTenantInfo,
@@ -98,6 +99,12 @@ export const tenantService = {
   },
 
   platform: {
+    getDashboard: async (): Promise<PlatformDashboard> => {
+      const { data } = await api.get<ApiResponse<PlatformDashboard>>('/platform/dashboard');
+      if (data.statusCode !== 200 || !data.data) throw new Error(data.message || 'Failed to load platform dashboard.');
+      return data.data;
+    },
+
     getTenants: async (): Promise<PlatformTenantSummary[]> => {
       const { data } = await api.get<ApiResponse<PlatformTenantSummary[]>>('/platform/tenants');
       if (data.statusCode !== 200 || !data.data) throw new Error(data.message || 'Failed to fetch organizations.');

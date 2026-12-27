@@ -79,6 +79,7 @@ export default function TenantDetailPage() {
       toast.success('Organization details updated');
       qc.invalidateQueries({ queryKey: ['platform-tenant', id] });
       qc.invalidateQueries({ queryKey: ['platform-tenants'] });
+      qc.invalidateQueries({ queryKey: ['platform-dashboard'] });
     },
   });
 
@@ -88,6 +89,7 @@ export default function TenantDetailPage() {
       toast.success('Domain verification updated');
       qc.invalidateQueries({ queryKey: ['platform-tenant', id] });
       qc.invalidateQueries({ queryKey: ['platform-tenants'] });
+      qc.invalidateQueries({ queryKey: ['platform-dashboard'] });
     },
   });
 

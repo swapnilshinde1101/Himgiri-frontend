@@ -13,6 +13,7 @@ import {
   Users,
   ShoppingCart,
   Settings,
+  ArrowLeft,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { tenantService } from '../../services/tenantService';
@@ -51,6 +52,7 @@ export default function PlatformTenantsPage() {
     onSuccess: () => {
       toast.success('Organization status updated');
       qc.invalidateQueries({ queryKey: ['platform-tenants'] });
+      qc.invalidateQueries({ queryKey: ['platform-dashboard'] });
     },
   });
 
@@ -86,6 +88,14 @@ export default function PlatformTenantsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
+          <button
+            type="button"
+            onClick={() => navigate('/platform/dashboard')}
+            className="inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-gray-800 mb-1"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Platform Overview
+          </button>
           <h1 className="text-3xl font-black text-gray-900 tracking-tight flex items-center gap-3">
             <Building2 className="h-8 w-8 text-indigo-600" />
             Organizations
@@ -237,6 +247,7 @@ export default function PlatformTenantsPage() {
         onCreated={() => {
           setIsCreateOpen(false);
           qc.invalidateQueries({ queryKey: ['platform-tenants'] });
+          qc.invalidateQueries({ queryKey: ['platform-dashboard'] });
         }}
       />
 

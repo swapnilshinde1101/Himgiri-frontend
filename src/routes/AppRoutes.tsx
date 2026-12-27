@@ -47,6 +47,7 @@ const PaymentSettingsPage = lazy(() => import('../features/settings/PaymentSetti
 const WhatsAppSettingsPage = lazy(() => import('../features/settings/WhatsAppSettingsPage'));
 
 // Platform super-admin features
+const PlatformDashboardPage = lazy(() => import('../features/platform/PlatformDashboardPage'));
 const PlatformTenantsPage = lazy(() => import('../features/platform/PlatformTenantsPage'));
 const TenantDetailPage = lazy(() => import('../features/platform/TenantDetailPage'));
 
@@ -76,7 +77,8 @@ export default function AppRoutes() {
             </PlatformProtectedRoute>
           }
         >
-          <Route index element={<Navigate to="/platform/tenants" replace />} />
+          <Route index element={<Navigate to="/platform/dashboard" replace />} />
+          <Route path="dashboard" element={<PlatformDashboardPage />} />
           <Route path="tenants" element={<PlatformTenantsPage />} />
           <Route path="tenants/:id" element={<TenantDetailPage />} />
         </Route>
