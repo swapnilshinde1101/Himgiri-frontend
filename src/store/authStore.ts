@@ -49,6 +49,9 @@ export const useAuthStore = create<AuthState>()(
       logout: () => {
         queryClient.clear();
         set({ user: null, token: null });
+        // Zustand's synchronous set() above writes an empty shell via persist;
+        // clearStorage() removes the key completely so nothing sees stale truthy JSON.
+        useAuthStore.persist.clearStorage();
       },
 
       isAuthenticated: () => {

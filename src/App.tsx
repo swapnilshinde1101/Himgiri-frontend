@@ -6,18 +6,21 @@ import { HelmetProvider } from 'react-helmet-async';
 import { queryClient } from './config/queryClient';
 import AppRoutes from './routes/AppRoutes';
 import api from './services/api';
+import { useAuthStore } from './store/authStore';
 
 export default function App() {
   // ── Startup Security Check ──
   React.useEffect(() => {
     const checkConnection = async () => {
-      const storage = sessionStorage.getItem('himgiri-auth-storage');
-      if (storage) {
-        try {
-          await api.get('/auth/validate');
-        } catch (err) {
-          // Handled automatically by api.ts interceptor (e.g. redirecting to /admin/login on 401)
-        }
+      const { user } = useAuthStore.getState();
+      if (!user || window.location.pathname === '/admin/login') {
+        return;
+      }
+
+      try {
+        await api.get('/auth/validate');
+      } catch {
+        // Handled automatically by api.ts interceptor (silent refresh, or logout on 401)
       }
     };
     checkConnection();

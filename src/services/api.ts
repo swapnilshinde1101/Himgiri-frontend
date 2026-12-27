@@ -2,7 +2,6 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../store/authStore';
 import { useTenantStore } from '../store/tenantStore';
-import { queryClient } from '../config/queryClient';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? 'https://localhost:62313/api',
@@ -32,14 +31,20 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+let isForceLoggingOut = false;
+
 function forceLogoutToLogin() {
-  sessionStorage.removeItem('himgiri-auth-storage');
   useAuthStore.getState().logout();
-  queryClient.clear();
-  if (window.location.pathname.startsWith('/admin') || window.location.pathname.startsWith('/platform')) {
+
+  const { pathname } = window.location;
+  const isProtectedArea = pathname.startsWith('/admin') || pathname.startsWith('/platform');
+  const isAlreadyOnLogin = pathname === '/admin/login';
+
+  if (isProtectedArea && !isAlreadyOnLogin && !isForceLoggingOut) {
+    isForceLoggingOut = true;
     toast.error('Session expired. Please login again.');
     setTimeout(() => {
-        window.location.href = '/admin/login';
+      window.location.href = '/admin/login';
     }, 1500);
   }
 }
@@ -97,7 +102,7 @@ api.interceptors.response.use(
     }
 
     // If the request explicitly requests to skip the global toast error, skip it
-    if ((error.config as any)?.skipGlobalToast) {
+    if (error.config?.skipGlobalToast) {
       return Promise.reject(error);
     }
 
