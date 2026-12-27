@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
+import type * as Leaflet from 'leaflet';
 import { MapPin } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { loadLeaflet } from '../../../utils/loadLeaflet';
 
 interface AddressAutofillFields {
   city?: string;
@@ -29,8 +31,8 @@ export default function DeliveryMapPicker({
 }: Props) {
   const [showMap, setShowMap] = useState<boolean>(false);
   const [mapSearchVal, setMapSearchVal] = useState('');
-  const mapInstanceRef = useRef<any>(null);
-  const markerInstanceRef = useRef<any>(null);
+  const mapInstanceRef = useRef<Leaflet.Map | null>(null);
+  const markerInstanceRef = useRef<Leaflet.Marker | null>(null);
 
   // Kept in sync with the latest props on every render (not via a separate useEffect — a plain
   // assignment during render is safe for refs and takes effect immediately, no extra render
@@ -154,53 +156,65 @@ export default function DeliveryMapPicker({
     const mapContainer = document.getElementById('delivery-map');
     if (!mapContainer || mapInstanceRef.current) return;
 
-    const L = (window as any).L;
-    if (!L) return;
+    let cancelled = false;
 
-    const map = L.map('delivery-map').setView([defaultLat, defaultLng], 14);
-    mapInstanceRef.current = map;
+    loadLeaflet()
+      .then((L) => {
+        if (cancelled || mapInstanceRef.current) return;
+        const container = document.getElementById('delivery-map');
+        if (!container) return;
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '© OpenStreetMap contributors'
-    }).addTo(map);
+        const map = L.map('delivery-map').setView([defaultLat, defaultLng], 14);
+        mapInstanceRef.current = map;
 
-    // Fix grey map tiles by invalidating size after render
-    setTimeout(() => {
-      map.invalidateSize();
-    }, 200);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '© OpenStreetMap contributors'
+        }).addTo(map);
 
-    // Custom red SVG marker with pulse radar ring
-    const redMarkerIcon = L.divIcon({
-      className: 'custom-div-icon',
-      html: `<div class="relative flex items-center justify-center">
-               <div class="w-8 h-8 rounded-full bg-blue-500/25 absolute animate-ping" style="animation-duration: 2s;" />
-               <svg class="w-8 h-8 text-red-500 filter drop-shadow relative z-10" fill="currentColor" viewBox="0 0 24 24">
-                 <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
-               </svg>
-             </div>`,
-      iconSize: [32, 32],
-      iconAnchor: [16, 32]
-    });
+        // Fix grey map tiles by invalidating size after render
+        setTimeout(() => {
+          map.invalidateSize();
+        }, 200);
 
-    const marker = L.marker([defaultLat, defaultLng], { draggable: true, icon: redMarkerIcon }).addTo(map);
-    markerInstanceRef.current = marker;
+        // Custom red SVG marker with pulse radar ring
+        const redMarkerIcon = L.divIcon({
+          className: 'custom-div-icon',
+          html: `<div class="relative flex items-center justify-center">
+                   <div class="w-8 h-8 rounded-full bg-blue-500/25 absolute animate-ping" style="animation-duration: 2s;" />
+                   <svg class="w-8 h-8 text-red-500 filter drop-shadow relative z-10" fill="currentColor" viewBox="0 0 24 24">
+                     <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+                   </svg>
+                 </div>`,
+          iconSize: [32, 32],
+          iconAnchor: [16, 32]
+        });
 
-    map.on('click', (e: any) => {
-      const { lat, lng } = e.latlng;
-      marker.setLatLng([lat, lng]);
-      onLocationChange({ lat: parseFloat(lat.toFixed(6)), lng: parseFloat(lng.toFixed(6)) });
-    });
+        const marker = L.marker([defaultLat, defaultLng], { draggable: true, icon: redMarkerIcon }).addTo(map);
+        markerInstanceRef.current = marker;
 
-    marker.on('dragend', () => {
-      const position = marker.getLatLng();
-      onLocationChange({ lat: parseFloat(position.lat.toFixed(6)), lng: parseFloat(position.lng.toFixed(6)) });
-    });
+        map.on('click', (e: Leaflet.LeafletMouseEvent) => {
+          const { lat, lng } = e.latlng;
+          marker.setLatLng([lat, lng]);
+          onLocationChange({ lat: parseFloat(lat.toFixed(6)), lng: parseFloat(lng.toFixed(6)) });
+        });
 
-    if (!mapLocation) {
-      onLocationChange({ lat: defaultLat, lng: defaultLng });
-    }
+        marker.on('dragend', () => {
+          const position = marker.getLatLng();
+          onLocationChange({ lat: parseFloat(position.lat.toFixed(6)), lng: parseFloat(position.lng.toFixed(6)) });
+        });
+
+        if (!mapLocation) {
+          onLocationChange({ lat: defaultLat, lng: defaultLng });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          toast.error('Unable to load the map library. Please enter your address manually.', { id: 'leaflet-load' });
+        }
+      });
 
     return () => {
+      cancelled = true;
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;

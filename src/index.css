@@ -4,6 +4,12 @@
 
 :root {
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  --tenant-primary: #2563eb;
+  --tenant-secondary: #4f46e5;
+  --tenant-accent: #10b981;
+  --tenant-primary-rgb: 37 99 235;
+  --tenant-secondary-rgb: 79 70 229;
+  --tenant-accent-rgb: 16 185 129;
 }
 
 body {

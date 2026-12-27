@@ -3,7 +3,12 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { staffService, StaffMember, CreateStaffPayload } from '../../services/staffService';
 import { useAuthStore } from '../../store/authStore';
 import type { AdminRole, PermissionCode } from '../../types';
-import { ROLE_PERMISSIONS, PERMISSION_DESCRIPTIONS } from '../../utils/permissions';
+import { ROLE_PERMISSIONS } from '../../utils/permissions';
+import AddStaffModal from './components/AddStaffModal';
+import EditRoleModal from './components/EditRoleModal';
+import ResetPasswordModal from './components/ResetPasswordModal';
+import RoleGuideModal from './components/RoleGuideModal';
+import StaffPermissionsModal from './components/StaffPermissionsModal';
 import { 
   Users, 
   UserPlus, 
@@ -677,515 +682,64 @@ export default function StaffSettingsPage(): JSX.Element {
         )}
       </div>
 
-      {/* ── Modal: Add New Staff Member ── */}
-      {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-150 space-y-5 animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center pb-2 border-b border-gray-100">
-              <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
-                  <UserPlus className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-gray-900">Add Staff Member</h3>
-                  <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Create administrative credentials</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setIsAddModalOpen(false)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+      <AddStaffModal
+        isOpen={isAddModalOpen}
+        onClose={() => setIsAddModalOpen(false)}
+        onSubmit={handleCreateSubmit}
+        name={addName}
+        onNameChange={setAddName}
+        email={addEmail}
+        onEmailChange={setAddEmail}
+        role={addRole}
+        onRoleChange={setAddRole}
+        password={addPassword}
+        onPasswordChange={setAddPassword}
+        showPassword={showAddPassword}
+        onToggleShowPassword={() => setShowAddPassword((v) => !v)}
+        isSubmitting={createMutation.isPending}
+      />
 
-            <form onSubmit={handleCreateSubmit} className="space-y-4">
-              <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-400 block mb-1">Full Name</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Ramesh Kulkarni"
-                  value={addName}
-                  onChange={(e) => setAddName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-himgiri-primary focus:ring-2 focus:ring-himgiri-primary/20 transition-all"
-                  required
-                />
-              </div>
+      <EditRoleModal
+        isOpen={isRoleModalOpen}
+        staff={selectedStaff}
+        newRole={newRole}
+        onNewRoleChange={setNewRole}
+        onClose={() => setIsRoleModalOpen(false)}
+        onSubmit={handleRoleSubmit}
+        isSubmitting={updateRoleMutation.isPending}
+      />
 
-              <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-400 block mb-1">Email Address</label>
-                <input
-                  type="email"
-                  placeholder="ramesh@himgirigoods.com"
-                  value={addEmail}
-                  onChange={(e) => setAddEmail(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-himgiri-primary focus:ring-2 focus:ring-himgiri-primary/20 transition-all"
-                  required
-                />
-              </div>
+      <ResetPasswordModal
+        isOpen={isPasswordModalOpen}
+        staff={selectedStaff}
+        newPassword={newPassword}
+        onNewPasswordChange={setNewPassword}
+        showPassword={showNewPassword}
+        onToggleShowPassword={() => setShowNewPassword((v) => !v)}
+        onClose={() => setIsPasswordModalOpen(false)}
+        onSubmit={handlePasswordSubmit}
+        isSubmitting={resetPasswordMutation.isPending}
+      />
 
-              <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-400 block mb-1">Administrative Role</label>
-                <select
-                  value={addRole}
-                  onChange={(e) => setAddRole(e.target.value as AdminRole)}
-                  className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-xs font-semibold bg-white focus:outline-none focus:border-himgiri-primary focus:ring-2 focus:ring-himgiri-primary/20 transition-all"
-                >
-                  <option value="OrderManager">Order Manager (Order fulfillment & dispatch only)</option>
-                  <option value="InventoryManager">Inventory Manager (Catalog & stock inwarding only)</option>
-                  <option value="SuperAdmin">SuperAdmin (Full system access & reports)</option>
-                </select>
-              </div>
+      <RoleGuideModal
+        isOpen={isGuideModalOpen}
+        onClose={() => setIsGuideModalOpen(false)}
+      />
 
-              <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-400 block mb-1">Initial Password</label>
-                <div className="relative">
-                  <input
-                    type={showAddPassword ? "text" : "password"}
-                    placeholder="Min 8 characters"
-                    value={addPassword}
-                    onChange={(e) => setAddPassword(e.target.value)}
-                    className="w-full pl-3.5 pr-10 py-2.5 border border-gray-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-himgiri-primary focus:ring-2 focus:ring-himgiri-primary/20 transition-all font-mono"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowAddPassword(!showAddPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  >
-                    {showAddPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <div className="pt-2 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsAddModalOpen(false)}
-                  className="px-4 py-2 border border-gray-200 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-50 transition-all"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={createMutation.isPending}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-himgiri-primary text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-all disabled:opacity-50"
-                >
-                  {createMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  Create Staff Account
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ── Modal: Change Role ── */}
-      {isRoleModalOpen && selectedStaff && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-gray-150 space-y-4 animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center pb-2 border-b border-gray-100">
-              <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
-                  <ShieldCheck className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-gray-900">Change Staff Role</h3>
-                  <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">{selectedStaff.name}</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setIsRoleModalOpen(false)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleRoleSubmit} className="space-y-4">
-              <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-400 block mb-1">Select New Role</label>
-                <select
-                  value={newRole}
-                  onChange={(e) => setNewRole(e.target.value as AdminRole)}
-                  className="w-full px-3.5 py-2.5 border border-gray-200 rounded-xl text-xs font-semibold bg-white focus:outline-none focus:border-himgiri-primary focus:ring-2 focus:ring-himgiri-primary/20 transition-all"
-                >
-                  <option value="SuperAdmin">SuperAdmin (Full Access)</option>
-                  <option value="InventoryManager">Inventory Manager (Catalog & Stock)</option>
-                  <option value="OrderManager">Order Manager (Order Fulfillment)</option>
-                </select>
-              </div>
-
-              <div className="p-3 bg-amber-50 rounded-2xl border border-amber-200/60 flex items-start gap-2">
-                <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-                <p className="text-[11px] text-amber-800 font-medium leading-relaxed">
-                  Changing roles will terminate active login sessions for this account, requiring them to re-login with updated permissions.
-                </p>
-              </div>
-
-              <div className="pt-2 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsRoleModalOpen(false)}
-                  className="px-4 py-2 border border-gray-200 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-50 transition-all"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={updateRoleMutation.isPending}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-himgiri-primary text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-all disabled:opacity-50"
-                >
-                  {updateRoleMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  Save New Role
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ── Modal: Reset Password ── */}
-      {isPasswordModalOpen && selectedStaff && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-gray-150 space-y-4 animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center pb-2 border-b border-gray-100">
-              <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                  <KeyRound className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-gray-900">Reset Password</h3>
-                  <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">{selectedStaff.email}</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setIsPasswordModalOpen(false)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handlePasswordSubmit} className="space-y-4">
-              <div>
-                <label className="text-[10px] font-black uppercase tracking-wider text-gray-400 block mb-1">New Password</label>
-                <div className="relative">
-                  <input
-                    type={showNewPassword ? "text" : "password"}
-                    placeholder="Enter min 8 characters"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    className="w-full pl-3.5 pr-10 py-2.5 border border-gray-200 rounded-xl text-xs font-semibold focus:outline-none focus:border-himgiri-primary focus:ring-2 focus:ring-himgiri-primary/20 transition-all font-mono"
-                    required
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowNewPassword(!showNewPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                  >
-                    {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <div className="p-3 bg-blue-50 rounded-2xl border border-blue-200/60 flex items-start gap-2">
-                <AlertTriangle className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
-                <p className="text-[11px] text-blue-800 font-medium leading-relaxed">
-                  Resetting the password will terminate all active login sessions and clear any failed login lockouts immediately.
-                </p>
-              </div>
-
-              <div className="pt-2 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setIsPasswordModalOpen(false)}
-                  className="px-4 py-2 border border-gray-200 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-50 transition-all"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={resetPasswordMutation.isPending}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-amber-600 text-white rounded-xl text-xs font-bold hover:bg-amber-700 transition-all disabled:opacity-50"
-                >
-                  {resetPasswordMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  Confirm Password Reset
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* ── Modal: Role Permissions Guide ── */}
-      {isGuideModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-xl w-full p-6 shadow-2xl border border-gray-150 space-y-5 animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center pb-2 border-b border-gray-100">
-              <div className="flex items-center gap-2">
-                <div className="h-8 w-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-                  <Shield className="h-4 w-4" />
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-gray-900">Role Permissions Reference</h3>
-                  <p className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Access privileges and restrictions</p>
-                </div>
-              </div>
-              <button
-                onClick={() => setIsGuideModalOpen(false)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="space-y-4 text-xs max-h-[70vh] overflow-y-auto pr-1 scrollbar-thin">
-              {/* SuperAdmin Card */}
-              <div className="p-4 bg-purple-50/70 border border-purple-200 rounded-2xl space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <ShieldAlert className="h-4 w-4 text-purple-700" />
-                    <span className="font-black text-purple-900 text-sm">SuperAdmin</span>
-                  </div>
-                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-purple-200 text-purple-800">
-                    17 of 17 Permissions (Full Control)
-                  </span>
-                </div>
-                <p className="text-purple-800 leading-relaxed font-medium text-[11px]">
-                  Unrestricted system authority across all modules: item catalog, inventory stock, order fulfillment, refund processing, accounts & GST reporting, vendor settings, and staff credentials.
-                </p>
-                <div className="flex flex-wrap gap-1 pt-1">
-                  {['catalog:*', 'stock:*', 'orders:*', 'orders:refund', 'reports:*', 'settings:*', 'staff:manage'].map(p => (
-                    <span key={p} className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-white text-purple-700 border border-purple-200">
-                      ✓ {p}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Inventory Manager Card */}
-              <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-2xl space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Package className="h-4 w-4 text-amber-700" />
-                    <span className="font-black text-amber-900 text-sm">Inventory Manager</span>
-                  </div>
-                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-200 text-amber-800">
-                    7 Granular Permissions
-                  </span>
-                </div>
-                <p className="text-amber-800 leading-relaxed font-medium text-[11px]">
-                  Responsible for textbook and stationery catalog, grades, categories, school kit bundles, stock adjustments, and inwarding shipments.
-                </p>
-                <div className="flex flex-wrap gap-1 pt-1">
-                  {['catalog:view', 'catalog:manage', 'catalog:edit_pricing', 'stock:view', 'stock:inward', 'stock:adjust', 'reports:inventory'].map(p => (
-                    <span key={p} className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-white text-amber-700 border border-amber-200">
-                      ✓ {p}
-                    </span>
-                  ))}
-                  {['orders:view', 'orders:refund', 'staff:manage'].map(p => (
-                    <span key={p} className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-gray-100 text-gray-400 line-through border border-gray-200">
-                      ✕ {p}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Order Manager Card */}
-              <div className="p-4 bg-blue-50/70 border border-blue-200 rounded-2xl space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <ShoppingBag className="h-4 w-4 text-blue-700" />
-                    <span className="font-black text-blue-900 text-sm">Order Manager</span>
-                  </div>
-                  <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-blue-200 text-blue-800">
-                    6 Granular Permissions
-                  </span>
-                </div>
-                <p className="text-blue-800 leading-relaxed font-medium text-[11px]">
-                  Handles customer order fulfillment workflow (Confirmed ➔ Packed ➔ Dispatched ➔ Delivered), internal packing notes, packing slip generation, and CSV order exports.
-                </p>
-                <div className="flex flex-wrap gap-1 pt-1">
-                  {['orders:view', 'orders:fulfill', 'orders:notes', 'orders:export', 'catalog:view', 'stock:view'].map(p => (
-                    <span key={p} className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-white text-blue-700 border border-blue-200">
-                      ✓ {p}
-                    </span>
-                  ))}
-                  {['orders:refund', 'stock:adjust', 'catalog:manage', 'staff:manage'].map(p => (
-                    <span key={p} className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold bg-gray-100 text-gray-400 line-through border border-gray-200">
-                      ✕ {p}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-2 flex justify-end">
-              <button
-                onClick={() => setIsGuideModalOpen(false)}
-                className="px-4 py-2 bg-gray-100 text-gray-700 font-bold rounded-xl text-xs hover:bg-gray-200 transition-all"
-              >
-                Close Guide
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ── Modal: Customize Staff Permissions ── */}
-      {isPermissionsModalOpen && selectedStaff && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-gray-150 space-y-4 animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col">
-            {/* Header */}
-            <div className="flex justify-between items-start pb-3 border-b border-gray-100 flex-shrink-0">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 rounded-2xl bg-purple-50 text-purple-700 flex items-center justify-center">
-                  <ShieldCheck className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="text-base font-black text-gray-900 flex items-center gap-2">
-                    Customize Permissions
-                    {getRoleBadge(selectedStaff.role)}
-                  </h3>
-                  <p className="text-xs text-gray-500 font-medium">
-                    Configure granular overrides for <strong className="text-gray-900">{selectedStaff.name}</strong> ({selectedStaff.email})
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => setIsPermissionsModalOpen(false)}
-                className="p-1.5 rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-all"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {/* Status & Helper Info Banner */}
-            <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex-shrink-0">
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-2">
-                  <span className={clsx(
-                    "text-[10px] font-black uppercase px-2 py-0.5 rounded-full tracking-wider",
-                    isCustomOverride ? "bg-purple-100 text-purple-700" : "bg-blue-100 text-blue-700"
-                  )}>
-                    {isCustomOverride ? "Custom Override Active" : "Role Defaults Active"}
-                  </span>
-                  <span className="text-xs font-bold text-gray-700">
-                    {selectedPermissions.length} of 17 Permissions Enabled
-                  </span>
-                </div>
-                <p className="text-[11px] text-gray-500 font-medium">
-                  {isCustomOverride 
-                    ? "This staff member has tailored privileges overriding their default role."
-                    : "Currently adhering strictly to default role privileges."}
-                </p>
-              </div>
-
-              {isCustomOverride && (
-                <button
-                  type="button"
-                  onClick={handleResetToRoleDefaults}
-                  className="px-3 py-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-xl border border-indigo-200/60 transition-all"
-                >
-                  Reset to Role Defaults
-                </button>
-              )}
-            </div>
-
-            {/* Scrollable Permissions Checklist */}
-            <form onSubmit={handlePermissionsSubmit} className="space-y-4 overflow-y-auto pr-1 flex-1 scrollbar-thin">
-              {MODULE_GROUPS.map((group) => {
-                const groupActiveCount = group.permissions.filter(p => selectedPermissions.includes(p)).length;
-                return (
-                  <div key={group.name} className="border border-gray-200/80 rounded-2xl overflow-hidden bg-white shadow-xs">
-                    <div className="px-4 py-2 bg-gray-50/70 border-b border-gray-150 flex items-center justify-between">
-                      <div>
-                        <span className="text-xs font-black text-gray-800 uppercase tracking-wider">{group.name}</span>
-                        <p className="text-[10px] text-gray-500 font-medium">{group.description}</p>
-                      </div>
-                      <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-white border border-gray-200 text-gray-600">
-                        {groupActiveCount} / {group.permissions.length}
-                      </span>
-                    </div>
-
-                    <div className="p-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      {group.permissions.map((permCode) => {
-                        const permInfo = PERMISSION_DESCRIPTIONS[permCode];
-                        const isChecked = selectedPermissions.includes(permCode);
-                        const isStaffManage = permCode === 'staff:manage';
-                        const isSelf = currentUser?.email.toLowerCase() === selectedStaff.email.toLowerCase();
-                        const isSelfDisabled = isSelf && isStaffManage;
-
-                        return (
-                          <label
-                            key={permCode}
-                            className={clsx(
-                              "flex items-start gap-2.5 p-2.5 rounded-xl border transition-all cursor-pointer select-none",
-                              isChecked
-                                ? "bg-purple-50/40 border-purple-200 text-gray-900"
-                                : "bg-white border-gray-150 hover:bg-gray-50/60 text-gray-600",
-                              isSelfDisabled && "opacity-60 cursor-not-allowed"
-                            )}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={isChecked}
-                              disabled={isSelfDisabled}
-                              onChange={() => handleTogglePermission(permCode)}
-                              className="mt-0.5 rounded text-purple-600 focus:ring-purple-500 border-gray-300 h-4 w-4"
-                            />
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center justify-between gap-1">
-                                <span className="text-xs font-bold truncate text-gray-900">{permInfo.name}</span>
-                                <span className="text-[9px] font-mono text-gray-400 font-bold">{permCode}</span>
-                              </div>
-                              <p className="text-[10px] text-gray-500 leading-tight mt-0.5 line-clamp-2">
-                                {permInfo.description}
-                              </p>
-                            </div>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-
-              {/* Self-protection / sole SuperAdmin caution note */}
-              {currentUser?.email.toLowerCase() === selectedStaff.email.toLowerCase() && (
-                <div className="p-3 bg-amber-50 rounded-2xl border border-amber-200 flex items-start gap-2">
-                  <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-                  <p className="text-[11px] text-amber-800 font-medium leading-relaxed">
-                    You are editing your own account. For security reasons, your <code>staff:manage</code> permission cannot be revoked from this modal.
-                  </p>
-                </div>
-              )}
-
-              {/* Footer Actions */}
-              <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-3 flex-shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setIsPermissionsModalOpen(false)}
-                  className="px-4 py-2 border border-gray-200 rounded-xl text-xs font-bold text-gray-600 hover:bg-gray-50 transition-all"
-                >
-                  Cancel
-                </button>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="submit"
-                    disabled={updatePermissionsMutation.isPending}
-                    className="flex items-center gap-1.5 px-5 py-2.5 bg-himgiri-primary text-white rounded-xl text-xs font-bold hover:bg-blue-700 transition-all shadow-sm disabled:opacity-50 cursor-pointer"
-                  >
-                    {updatePermissionsMutation.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                    Save Permissions
-                  </button>
-                </div>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <StaffPermissionsModal
+        isOpen={isPermissionsModalOpen}
+        staff={selectedStaff}
+        currentUserEmail={currentUser?.email}
+        moduleGroups={MODULE_GROUPS}
+        selectedPermissions={selectedPermissions}
+        isCustomOverride={isCustomOverride}
+        onTogglePermission={handleTogglePermission}
+        onResetToDefaults={handleResetToRoleDefaults}
+        onClose={() => setIsPermissionsModalOpen(false)}
+        onSubmit={handlePermissionsSubmit}
+        renderRoleBadge={getRoleBadge}
+        isSubmitting={updatePermissionsMutation.isPending}
+      />
     </div>
   );
 }

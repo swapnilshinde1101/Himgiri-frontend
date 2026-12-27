@@ -6,6 +6,9 @@ import { useAuthStore } from '../../../store/authStore';
 import Badge from '../../../components/shared/Badge';
 import Button from '../../../components/shared/Button';
 import toast from 'react-hot-toast';
+import { printPackingSlip } from './utils/packingSlip';
+import OrderTimelineAndNotes from './components/OrderTimelineAndNotes';
+import OrderStatusSidebar from './components/OrderStatusSidebar';
 import { 
   ArrowLeft, 
   User, 
@@ -222,127 +225,7 @@ export default function OrderDetailPage() {
 
   const handlePrintPackingSlip = () => {
     if (!order) return;
-    const printWindow = window.open('', '_blank', 'width=850,height=900');
-    if (!printWindow) {
-      toast.error('Unable to open print preview. Please check popup permissions.');
-      return;
-    }
-    const htmlContent = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <title>Packing Slip - ${order.invoiceNumber}</title>
-          <style>
-            * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-            body { padding: 30px; color: #111827; line-height: 1.5; font-size: 13px; }
-            .header { display: flex; justify-content: space-between; border-bottom: 2px solid #e5e7eb; padding-bottom: 16px; margin-bottom: 24px; }
-            .title { font-size: 22px; font-weight: 800; color: #1e3a8a; text-transform: uppercase; letter-spacing: 0.5px; }
-            .subtitle { font-size: 12px; color: #6b7280; font-weight: 500; }
-            .badge { display: inline-block; padding: 4px 10px; border-radius: 9999px; font-size: 11px; font-weight: 700; text-transform: uppercase; }
-            .badge-home { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
-            .badge-school { background: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; }
-            .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 24px; }
-            .card { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px; }
-            .card-title { font-size: 11px; font-weight: 700; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
-            table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
-            th { background: #f3f4f6; text-align: left; padding: 10px 12px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: #4b5563; border-bottom: 2px solid #e5e7eb; }
-            td { padding: 10px 12px; border-bottom: 1px solid #e5e7eb; font-size: 12px; }
-            .check-col { width: 40px; text-align: center; }
-            .check-box { width: 18px; height: 18px; border: 2px solid #9ca3af; border-radius: 3px; display: inline-block; }
-            .signatures { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; margin-top: 40px; border-top: 1px dashed #d1d5db; padding-top: 24px; }
-            .sig-line { border-top: 1px solid #111827; margin-top: 36px; padding-top: 6px; font-size: 11px; font-weight: 600; color: #4b5563; text-align: center; }
-            @media print {
-              body { padding: 0; }
-              @page { margin: 1.5cm; }
-            }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <div>
-              <div class="title">Himgiri Warehouse Packing Slip</div>
-              <div class="subtitle">Order Fulfillment & Dispatch Manifest</div>
-            </div>
-            <div style="text-align: right;">
-              <div style="font-size: 16px; font-weight: 800;">${order.invoiceNumber}</div>
-              <div class="subtitle">Date: ${new Date(order.createdAt).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</div>
-              <div style="margin-top: 6px;">
-                <span class="badge ${order.isHomeDelivery ? 'badge-home' : 'badge-school'}">
-                  ${order.isHomeDelivery ? '🏠 Home Delivery' : '🏫 Classroom Handover'}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div class="grid">
-            <div class="card">
-              <div class="card-title">Recipient & Delivery Info</div>
-              <div style="font-weight: 700; font-size: 14px;">${order.customerName}</div>
-              <div>Phone: <strong>${order.mobile}</strong></div>
-              <div>Email: ${order.email}</div>
-              <div style="margin-top: 6px; color: #374151;">
-                ${order.addressLine1}${order.addressLine2 ? ', ' + order.addressLine2 : ''}<br/>
-                ${order.city} - ${order.pincode}, ${order.customerStateName || ''}
-              </div>
-            </div>
-
-            <div class="card">
-              <div class="card-title">Student & Academic Details</div>
-              <div>Grade / Class: <strong>${order.gradeName || 'N/A'}</strong></div>
-              <div>Total Package Items: <strong>${order.items.reduce((acc, it) => acc + it.quantity, 0)} units</strong></div>
-              <div>Payment Status: <strong>${order.paymentStatus}</strong></div>
-              <div style="margin-top: 6px; font-size: 11px; color: #6b7280;">Order Status: <strong>${order.status}</strong></div>
-            </div>
-          </div>
-
-          <table>
-            <thead>
-              <tr>
-                <th class="check-col">Packed</th>
-                <th>#</th>
-                <th>Item Description</th>
-                <th>Type</th>
-                <th>HSN</th>
-                <th style="text-align: right;">Quantity</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${order.items.map((item, i) => `
-                <tr>
-                  <td class="check-col"><div class="check-box"></div></td>
-                  <td>${i + 1}</td>
-                  <td><strong>${item.itemName}</strong></td>
-                  <td>${item.isKitItem ? 'School Kit' : 'Extra Item'}</td>
-                  <td>${item.hsnCode || '—'}</td>
-                  <td style="text-align: right; font-weight: 800; font-size: 13px;">${item.quantity}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-
-          <div class="signatures">
-            <div>
-              <div class="sig-line">Picked By (Warehouse)</div>
-            </div>
-            <div>
-              <div class="sig-line">Packed & Verified By</div>
-            </div>
-            <div>
-              <div class="sig-line">Dispatched / Handover Signature</div>
-            </div>
-          </div>
-
-          <script>
-            window.onload = function() {
-              window.print();
-            };
-          </script>
-        </body>
-      </html>
-    `;
-    printWindow.document.open();
-    printWindow.document.write(htmlContent);
-    printWindow.document.close();
+    printPackingSlip(order);
   };
 
   const getStatusBadge = (orderStatus: OrderStatus) => {
@@ -650,250 +533,35 @@ export default function OrderDetailPage() {
             </div>
           </div>
 
-          {/* Block 4: Status Timeline */}
-          <div className="bg-white rounded-3xl shadow-soft border border-gray-150 p-6 space-y-6">
-            <h2 className="text-sm font-black text-gray-900 tracking-widest uppercase pb-3 border-b border-gray-100">Order Timeline</h2>
-            
-            <div className="relative pl-6 border-l-2 border-gray-100 ml-4 space-y-6">
-              {order.statusHistories.map((hist, idx) => {
-                const colors: Record<OrderStatus, string> = {
-                  Pending: 'bg-gray-400 border-gray-200',
-                  Confirmed: 'bg-blue-500 border-blue-200',
-                  Packed: 'bg-orange-500 border-orange-200',
-                  Dispatched: 'bg-purple-500 border-purple-200',
-                  Delivered: 'bg-green-500 border-green-200',
-                  StockOut: 'bg-amber-500 border-amber-200',
-                  Refunded: 'bg-red-500 border-red-200'
-                };
-                const colorClass = colors[hist.toStatus as OrderStatus] || 'bg-gray-500';
-
-                return (
-                  <div key={idx} className="relative">
-                    {/* Timeline Node dot */}
-                    <span className={`absolute -left-9 top-1.5 flex h-4 w-4 items-center justify-center rounded-full border-2 border-white ring-4 ring-white ${colorClass}`}></span>
-                    
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-black text-gray-900">{hist.toStatus}</span>
-                        <span className="text-[10px] text-gray-400 font-bold">
-                          {new Date(hist.createdAt).toLocaleString('en-IN', {
-                            day: '2-digit',
-                            month: 'short',
-                            year: 'numeric',
-                            hour: '2-digit',
-                            minute: '2-digit',
-                            hour12: true
-                          })}
-                        </span>
-                      </div>
-                      <div className="text-[10px] text-gray-500 font-semibold">
-                        Action by: <span className="font-bold text-gray-700">{hist.changedBy}</span>
-                      </div>
-                      {hist.note && (
-                        <div className="text-xs text-gray-500 italic mt-1 bg-gray-50/50 px-3 py-1.5 border border-gray-100 rounded-lg max-w-prose">
-                          {hist.note}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Block 5: Admin Notes */}
-          <div className="bg-white rounded-3xl shadow-soft border border-gray-150 p-6 space-y-4">
-            <h2 className="text-sm font-black text-gray-900 tracking-widest uppercase pb-3 border-b border-gray-100">Admin Notes</h2>
-            
-            {/* List Notes */}
-            {order.adminNotes ? (
-              <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
-                {order.adminNotes.split('\n').filter(Boolean).map((noteLine, idx) => {
-                  // Format expected: "[changedBy - date] note text"
-                  const match = noteLine.match(/^\[(.*?) - (.*?)\] (.*)$/);
-                  if (match) {
-                    const [, creator, timestamp, content] = match;
-                    return (
-                      <div key={idx} className="bg-gray-50 border border-gray-100 rounded-2xl p-4 text-xs font-medium space-y-1">
-                        <div className="flex justify-between items-center text-[10px] text-gray-400 font-bold uppercase tracking-wider">
-                          <span>{creator}</span>
-                          <span>{timestamp}</span>
-                        </div>
-                        <p className="text-gray-700 text-xs font-semibold">{content}</p>
-                      </div>
-                    );
-                  }
-                  return (
-                    <div key={idx} className="bg-gray-50 border border-gray-100 rounded-2xl p-4 text-xs font-semibold text-gray-700">
-                      {noteLine}
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
-              <p className="text-xs font-bold text-gray-400 italic py-2 pl-1">No admin notes added to this order yet.</p>
-            )}
-
-            {/* Note addition textarea */}
-            <HasPermission code="orders:notes" fallback={
-              <p className="text-xs text-gray-400 italic pt-3 border-t border-gray-100">Adding internal fulfillment notes is restricted for your account.</p>
-            }>
-              <form onSubmit={handleAddNote} className="space-y-3 pt-3 border-t border-gray-100">
-                <textarea
-                  placeholder="Add an internal note..."
-                  value={noteText}
-                  onChange={(e) => setNoteText(e.target.value)}
-                  className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-xs font-semibold focus:outline-none focus:ring-4 focus:ring-himgiri-primary/10 focus:bg-white focus:border-himgiri-primary transition-all min-h-[80px]"
-                />
-                <div className="flex justify-end">
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    size="sm"
-                    icon={Plus}
-                    isLoading={addNoteMutation.isPending}
-                    disabled={!noteText.trim()}
-                    className="rounded-xl font-bold"
-                  >
-                    Add Note
-                  </Button>
-                </div>
-              </form>
-            </HasPermission>
-          </div>
+          <OrderTimelineAndNotes
+            order={order}
+            noteText={noteText}
+            onNoteTextChange={setNoteText}
+            onAddNote={handleAddNote}
+            isAddingNote={addNoteMutation.isPending}
+          />
 
         </div>
 
         {/* RIGHT COLUMN (40% equivalent to 1 col in 3-col grid) */}
-        <div className="space-y-6">
-          
-          {/* Card 1: Update Status */}
-          <div className="bg-white rounded-3xl shadow-soft border border-gray-150 p-6 space-y-4">
-            <h2 className="text-xs font-black text-gray-900 tracking-widest uppercase">Update Order Status</h2>
-            
-            <div className="flex justify-between items-center bg-gray-50 border border-gray-100 rounded-2xl p-4">
-              <span className="text-xs font-bold text-gray-500">Current Status</span>
-              {getStatusBadge(order.status)}
-            </div>
-
-            {isTerminalState ? (
-              <div className="bg-emerald-50 border border-emerald-100 text-emerald-800 rounded-2xl p-4 text-center text-xs font-bold flex items-center justify-center gap-1.5">
-                <Sparkles className="h-4 w-4 text-emerald-600" /> Order is complete. No further updates.
-              </div>
-            ) : !canFulfill && !canRefund ? (
-              <div className="bg-amber-50/70 border border-amber-200 text-amber-800 rounded-2xl p-4 text-center text-xs font-bold">
-                🔒 Status updates are restricted for your account (requires <code>orders:fulfill</code> or <code>orders:refund</code> permission).
-              </div>
-            ) : (
-              <form onSubmit={handleUpdateStatus} className="space-y-4">
-                <div className="space-y-1">
-                  <label className="text-[10px] text-gray-400 uppercase font-black tracking-widest pl-1">New Status</label>
-                  <select
-                    className="w-full px-3 py-2.5 border border-gray-200 rounded-xl text-xs font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-himgiri-primary/20 focus:border-himgiri-primary transition-all"
-                    value={selectedStatus}
-                    onChange={(e) => setSelectedStatus(e.target.value as OrderStatus)}
-                    required
-                  >
-                    <option value="">Select Next Status...</option>
-                    {allowedTransitions.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                {selectedStatus === 'Refunded' ? (
-                  <div className="space-y-1 animate-in slide-in-from-top-1 duration-200">
-                    <label className="text-[10px] text-gray-400 uppercase font-black tracking-widest pl-1">Refund Reason *</label>
-                    <textarea
-                      placeholder="Reason for order refund..."
-                      value={refundReason}
-                      onChange={(e) => setRefundReason(e.target.value)}
-                      className="w-full px-4 py-3 bg-red-50/10 border border-red-200 rounded-2xl text-xs font-semibold focus:outline-none focus:ring-4 focus:ring-himgiri-primary/10 focus:bg-white focus:border-himgiri-primary transition-all min-h-[60px]"
-                      required
-                    />
-                  </div>
-                ) : (
-                  <div className="space-y-1">
-                    <label className="text-[10px] text-gray-400 uppercase font-black tracking-widest pl-1">Status Note (Optional)</label>
-                    <textarea
-                      placeholder="Add an optional comment for this status change..."
-                      value={statusNoteText}
-                      onChange={(e) => setStatusNoteText(e.target.value)}
-                      className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-xs font-semibold focus:outline-none focus:ring-4 focus:ring-himgiri-primary/10 focus:bg-white focus:border-himgiri-primary transition-all min-h-[60px]"
-                    />
-                  </div>
-                )}
-
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="md"
-                  isLoading={updateStatusMutation.isPending || refundMutation.isPending}
-                  disabled={!selectedStatus}
-                  className="w-full rounded-xl font-bold"
-                >
-                  Update Status
-                </Button>
-              </form>
-            )}
-          </div>
-
-          {/* Card 2: Quick Info */}
-          <div className="bg-white rounded-3xl shadow-soft border border-gray-150 p-6 space-y-4">
-            <h2 className="text-xs font-black text-gray-900 tracking-widest uppercase">Order Info</h2>
-            
-            <div className="text-xs divide-y divide-gray-100 font-bold text-gray-600">
-              <div className="flex justify-between py-2.5">
-                <span className="text-gray-400">Invoice Number</span>
-                <span className="text-gray-900">{order.invoiceNumber}</span>
-              </div>
-              <div className="flex justify-between py-2.5">
-                <span className="text-gray-400">Payment Reference</span>
-                <span className="text-gray-950 font-black">{order.jodoPaymentId || 'Simulator / Cash'}</span>
-              </div>
-              <div className="flex justify-between py-2.5">
-                <span className="text-gray-400">Supply Type</span>
-                <span className="text-gray-900">{order.supplyType}</span>
-              </div>
-              <div className="flex justify-between py-2.5">
-                <span className="text-gray-400">Place of Supply</span>
-                <span className="text-gray-900">{order.placeOfSupply}</span>
-              </div>
-              <div className="flex justify-between py-2.5">
-                <span className="text-gray-400">Seller GSTIN</span>
-                <span className="text-gray-900">
-                  {order.customerGstin?.includes('PENDING') || !order.customerGstin ? 'Pending' : order.customerGstin}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Card 3: Quick Actions */}
-          {(!isTerminalState || order.status === 'Confirmed' || order.status === 'Packed' || order.status === 'Dispatched') && (
-            <div className="bg-white rounded-3xl shadow-soft border border-gray-150 p-6 space-y-4">
-              <h2 className="text-xs font-black text-gray-900 tracking-widest uppercase">Quick Actions</h2>
-              <div className="space-y-2">
-                <HasPermission code="orders:fulfill">
-                  {order.status !== 'StockOut' && order.status !== 'Delivered' && order.status !== 'Refunded' && (
-                    <Button
-                      variant="warning"
-                      size="md"
-                      icon={AlertTriangle}
-                      isLoading={isFlaggingStockOut}
-                      onClick={handleFlagStockOut}
-                      className="w-full rounded-xl font-bold bg-amber-500 hover:bg-amber-600"
-                    >
-                      Flag Stock Out
-                    </Button>
-                  )}
-                </HasPermission>
-              </div>
-            </div>
-          )}
-
-        </div>
+        <OrderStatusSidebar
+          order={order}
+          isTerminalState={isTerminalState}
+          canFulfill={canFulfill}
+          canRefund={canRefund}
+          allowedTransitions={allowedTransitions}
+          selectedStatus={selectedStatus}
+          onSelectedStatusChange={setSelectedStatus}
+          statusNoteText={statusNoteText}
+          onStatusNoteTextChange={setStatusNoteText}
+          refundReason={refundReason}
+          onRefundReasonChange={setRefundReason}
+          onUpdateStatus={handleUpdateStatus}
+          isUpdatingStatus={updateStatusMutation.isPending || refundMutation.isPending}
+          onFlagStockOut={handleFlagStockOut}
+          isFlaggingStockOut={isFlaggingStockOut}
+          renderStatusBadge={getStatusBadge}
+        />
 
       </div>
     </div>

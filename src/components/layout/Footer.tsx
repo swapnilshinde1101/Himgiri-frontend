@@ -1,13 +1,15 @@
 import React from 'react';
+import { useAuthStore } from '../../store/authStore';
 
 export default function Footer() {
   const currentYear = new Date().getFullYear();
-  
+  const orgName = useAuthStore((s) => s.user?.activeOrganizationName);
+
   return (
     <footer className="mt-auto py-6 px-8 border-t border-gray-100 bg-white">
       <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
         <p className="text-sm text-gray-500 font-medium">
-          © {currentYear} Himgiri Goods Pvt. Ltd. All rights reserved.
+          © {currentYear} {orgName || 'School Kit Distribution Platform'}. All rights reserved.
         </p>
         
         <div className="flex items-center gap-6">

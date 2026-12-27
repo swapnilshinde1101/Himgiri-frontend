@@ -1,9 +1,11 @@
 import React, { useState } from 'react';
-import { Menu, LogOut, Bell, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Menu, LogOut, Bell, ChevronLeft, ChevronRight, Building2, ShieldCheck, ArrowLeftRight, KeyRound } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { authService } from '../../services/authService';
+import { tenantService } from '../../services/tenantService';
 import { useNavigate } from 'react-router-dom';
 import ActionModal from '../shared/ActionModal';
+import ChangePasswordModal from './ChangePasswordModal';
 import toast from 'react-hot-toast';
 
 interface HeaderProps {
@@ -13,25 +15,41 @@ interface HeaderProps {
 }
 
 export default function Header({ onOpenSidebar, isCollapsed, onToggleCollapse }: HeaderProps) {
-  const { user, logout } = useAuthStore();
+  const { user, logout, switchSession } = useAuthStore();
   const navigate = useNavigate();
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
+  const [isSwitching, setIsSwitching] = useState(false);
+
+  const activeOrgName = user?.activeOrganizationName || 'Admin Portal';
+  const organizations = user?.organizations || [];
 
   const handleLogout = async () => {
-    // Revoke the refresh token server-side too — otherwise a copy of it (if ever
-    // leaked) would keep working even after the user thinks they've logged out.
-    if (user?.refreshToken) {
-      await authService.logout(user.refreshToken);
-    }
+    await authService.logout();
     logout();
     toast.success('Logged out successfully');
     navigate('/admin/login');
   };
 
+  const handleSwitchOrg = async (targetOrgId: string) => {
+    if (!targetOrgId || targetOrgId === user?.activeOrganizationId) return;
+    setIsSwitching(true);
+    try {
+      const updatedUser = await tenantService.switchOrganization(targetOrgId);
+      switchSession(updatedUser);
+      toast.success(`Switched to ${updatedUser.activeOrganizationName || 'organization'}`);
+      navigate('/admin/dashboard');
+    } catch {
+      // Handled by api.ts interceptor
+    } finally {
+      setIsSwitching(false);
+    }
+  };
+
   return (
     <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 lg:px-8 sticky top-0 z-30">
       <div className="flex items-center gap-2">
-        <button 
+        <button
           className="p-2 rounded-md text-himgiri-secondary lg:hidden hover:bg-himgiri-secondary-light"
           onClick={onOpenSidebar}
         >
@@ -39,20 +57,67 @@ export default function Header({ onOpenSidebar, isCollapsed, onToggleCollapse }:
         </button>
 
         {/* Sidebar Toggle Button (Desktop) */}
-        <button 
+        <button
           onClick={onToggleCollapse}
           className="hidden lg:flex p-2 rounded-xl text-himgiri-secondary hover:text-himgiri-primary hover:bg-himgiri-secondary-light transition-all border border-transparent hover:border-himgiri-primary-light"
-          title={isCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+          title={isCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
         >
           {isCollapsed ? <ChevronRight className="h-5 w-5" /> : <ChevronLeft className="h-5 w-5" />}
         </button>
 
-        <h2 className="ml-2 text-lg font-bold text-gray-800 hidden sm:block tracking-tight">
-          Himgiri <span className="text-himgiri-primary">Goods</span> Portal
+        <h2 className="ml-2 text-lg font-bold text-gray-800 hidden sm:block tracking-tight truncate max-w-[260px]">
+          {activeOrgName}
         </h2>
       </div>
 
       <div className="flex items-center space-x-2">
+        {organizations.length > 1 && (
+          <div className="hidden md:flex items-center gap-1.5 bg-gray-50 border border-gray-200 rounded-xl px-2.5 py-1.5">
+            <ArrowLeftRight className="h-3.5 w-3.5 text-gray-400" />
+            <select
+              value={user?.activeOrganizationId || ''}
+              disabled={isSwitching}
+              onChange={(e) => handleSwitchOrg(e.target.value)}
+              className="bg-transparent text-xs font-bold text-gray-700 focus:outline-none cursor-pointer"
+              aria-label="Switch organization"
+            >
+              {organizations.map((org) => (
+                <option key={org.id} value={org.id}>
+                  {org.name} ({org.role})
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {user?.isImpersonated && (
+          <button
+            onClick={() => navigate('/platform/tenants')}
+            className="hidden md:flex items-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-xl transition-all"
+            title="Viewing organization as Platform Admin"
+          >
+            <ShieldCheck className="h-3.5 w-3.5" />
+            <span>Impersonating</span>
+          </button>
+        )}
+
+        {user?.isPlatformSuperAdmin && (
+          <button
+            onClick={() => navigate('/platform/tenants')}
+            className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-2 rounded-xl transition-all"
+          >
+            <ShieldCheck className="h-4 w-4" />
+            <span>Platform</span>
+          </button>
+        )}
+
+        {!user?.isPlatformSuperAdmin && organizations.length <= 1 && user?.activeOrganizationSlug && (
+          <div className="hidden md:flex items-center gap-1.5 text-xs font-semibold text-gray-500 px-2">
+            <Building2 className="h-3.5 w-3.5" />
+            <span>{user.activeOrganizationSlug}</span>
+          </div>
+        )}
+
         {/* Notifications Placeholder */}
         <button className="p-2 text-himgiri-secondary hover:text-himgiri-primary hover:bg-himgiri-secondary-light rounded-full transition-all relative">
           <Bell className="h-5 w-5" />
@@ -60,8 +125,18 @@ export default function Header({ onOpenSidebar, isCollapsed, onToggleCollapse }:
         </button>
 
         <div className="h-6 w-px bg-gray-200 mx-2" />
-        
-        <button 
+
+        <button
+          type="button"
+          onClick={() => setIsChangePasswordOpen(true)}
+          className="flex items-center gap-1.5 text-sm font-bold text-gray-600 hover:text-gray-900 hover:bg-gray-100 px-3 py-2 rounded-xl transition-all"
+          title="Change Password"
+        >
+          <KeyRound className="h-4 w-4" />
+          <span className="hidden lg:inline font-sans uppercase tracking-wider text-xs">Password</span>
+        </button>
+
+        <button
           onClick={() => setIsLogoutModalOpen(true)}
           className="flex items-center gap-2 text-sm font-bold text-himgiri-danger hover:bg-himgiri-danger-light px-4 py-2 rounded-xl transition-all"
         >
@@ -70,13 +145,23 @@ export default function Header({ onOpenSidebar, isCollapsed, onToggleCollapse }:
         </button>
       </div>
 
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+        onSuccess={() => {
+          setIsChangePasswordOpen(false);
+          logout();
+          navigate('/admin/login');
+        }}
+      />
+
       <ActionModal
         isOpen={isLogoutModalOpen}
         onClose={() => setIsLogoutModalOpen(false)}
         onConfirm={handleLogout}
         variant="warning"
         title="Confirm Logout"
-        message="Are you sure you want to log out of the Himgiri Portal?"
+        message={`Are you sure you want to log out of ${activeOrgName}?`}
         confirmText="Logout Now"
       />
     </header>

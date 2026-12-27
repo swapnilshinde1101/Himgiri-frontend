@@ -8,7 +8,7 @@ import {
   X,
   Settings,
   Info as InfoIcon,
-  ShoppingBag
+  Building2
 } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { clsx } from 'clsx';
@@ -80,6 +80,17 @@ export default function Sidebar({ isOpen, onClose, isCollapsed }: SidebarProps) 
       roles: ['SuperAdmin'],
       permissions: ['settings:view', 'settings:manage', 'staff:manage']
     },
+    ...(user?.isPlatformSuperAdmin
+      ? [
+          {
+            label: 'Organizations',
+            path: '/platform/tenants',
+            icon: Building2,
+            roles: ['SuperAdmin'],
+            permissions: [],
+          },
+        ]
+      : []),
   ];
 
   const filteredMenu = menuItems.filter(item => {
@@ -121,8 +132,19 @@ export default function Sidebar({ isOpen, onClose, isCollapsed }: SidebarProps) 
           {/* Logo Section */}
           <div className="h-16 flex items-center justify-between px-6 border-b border-gray-50 bg-himgiri-primary flex-shrink-0">
             <div className="flex items-center gap-3 text-white overflow-hidden">
-              <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center font-bold italic flex-shrink-0">HG</div>
-              {!isCollapsed && <span className="font-bold text-lg tracking-tight whitespace-nowrap animate-in fade-in duration-500">Himgiri Admin</span>}
+              <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center font-bold italic flex-shrink-0">
+                {(user?.activeOrganizationName || 'AD')
+                  .split(/\s+/)
+                  .filter(Boolean)
+                  .slice(0, 2)
+                  .map((w) => w.charAt(0).toUpperCase())
+                  .join('')}
+              </div>
+              {!isCollapsed && (
+                <span className="font-bold text-base tracking-tight whitespace-nowrap truncate animate-in fade-in duration-500">
+                  {user?.activeOrganizationName || 'Admin Portal'}
+                </span>
+              )}
             </div>
             <button className="lg:hidden p-2 text-white/80 hover:text-white transition-colors" onClick={onClose}>
               <X className="h-6 w-6" />

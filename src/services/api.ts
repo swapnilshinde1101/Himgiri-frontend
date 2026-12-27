@@ -1,28 +1,50 @@
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../store/authStore';
+import { useTenantStore } from '../store/tenantStore';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? 'https://localhost:62313/api',
   headers: { 'Content-Type': 'application/json' },
+  withCredentials: true,
 });
 
-// Attach JWT token to every request automatically
+// Attach JWT token and tenant context headers automatically
 api.interceptors.request.use((config) => {
-  // Access store state directly (in-memory) instead of parsing storage on every request
-  const token = useAuthStore.getState().token;
+  const { token, user } = useAuthStore.getState();
+  const skipTenantHeader = config.skipTenantHeader;
+
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+    // Cross-check header — backend validates this matches the signed JWT org_id claim
+    if (!skipTenantHeader && user?.activeOrganizationId) {
+      config.headers['X-Organization-Id'] = user.activeOrganizationId;
+    }
   }
+
+  // Public storefront resolution hint (dual routing: subdomain or /s/:slug)
+  const storefrontSlug = useTenantStore.getState().storefrontSlug;
+  if (!skipTenantHeader && storefrontSlug && !config.headers['X-Tenant-Slug']) {
+    config.headers['X-Tenant-Slug'] = storefrontSlug;
+  }
+
   return config;
 });
 
+let isForceLoggingOut = false;
+
 function forceLogoutToLogin() {
-  sessionStorage.removeItem('himgiri-auth-storage');
-  if (window.location.pathname.startsWith('/admin')) {
+  useAuthStore.getState().logout();
+
+  const { pathname } = window.location;
+  const isProtectedArea = pathname.startsWith('/admin') || pathname.startsWith('/platform');
+  const isAlreadyOnLogin = pathname === '/admin/login';
+
+  if (isProtectedArea && !isAlreadyOnLogin && !isForceLoggingOut) {
+    isForceLoggingOut = true;
     toast.error('Session expired. Please login again.');
     setTimeout(() => {
-        window.location.href = '/admin/login';
+      window.location.href = '/admin/login';
     }, 1500);
   }
 }
@@ -35,8 +57,7 @@ function forceLogoutToLogin() {
 let refreshPromise: Promise<string | null> | null = null;
 
 async function refreshAccessToken(): Promise<string | null> {
-  const refreshToken = useAuthStore.getState().user?.refreshToken;
-  if (!refreshToken) {
+  if (!useAuthStore.getState().user) {
     return null;
   }
 
@@ -45,8 +66,8 @@ async function refreshAccessToken(): Promise<string | null> {
       try {
         // Lazy import avoids a circular dependency (authService imports this module).
         const { authService } = await import('./authService');
-        const result = await authService.refresh(refreshToken);
-        useAuthStore.getState().updateTokens(result.token, result.refreshToken, result.expiresAt);
+        const result = await authService.refresh();
+        useAuthStore.getState().updateTokens(result.token, result.expiresAt);
         return result.token;
       } catch {
         return null;
@@ -81,7 +102,7 @@ api.interceptors.response.use(
     }
 
     // If the request explicitly requests to skip the global toast error, skip it
-    if ((error.config as any)?.skipGlobalToast) {
+    if (error.config?.skipGlobalToast) {
       return Promise.reject(error);
     }
 
