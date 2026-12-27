@@ -64,4 +64,14 @@ export const authService = {
       // Best-effort — the client-side session is cleared regardless of whether this succeeds.
     }
   },
+
+  changePassword: async (currentPassword: string, newPassword: string): Promise<string> => {
+    const { data } = await api.post<ApiResponse<boolean>>(
+      '/auth/change-password',
+      { currentPassword, newPassword },
+      { skipGlobalToast: true }
+    );
+    if (data.statusCode !== 200) throw new Error(data.message ?? 'Failed to change password.');
+    return data.message ?? 'Password changed successfully. Please sign in again.';
+  },
 };

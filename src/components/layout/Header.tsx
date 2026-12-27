@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Menu, LogOut, Bell, ChevronLeft, ChevronRight, Building2, ShieldCheck, ArrowLeftRight } from 'lucide-react';
+import { Menu, LogOut, Bell, ChevronLeft, ChevronRight, Building2, ShieldCheck, ArrowLeftRight, KeyRound } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { authService } from '../../services/authService';
 import { tenantService } from '../../services/tenantService';
 import { useNavigate } from 'react-router-dom';
 import ActionModal from '../shared/ActionModal';
+import ChangePasswordModal from './ChangePasswordModal';
 import toast from 'react-hot-toast';
 
 interface HeaderProps {
@@ -17,6 +18,7 @@ export default function Header({ onOpenSidebar, isCollapsed, onToggleCollapse }:
   const { user, logout, switchSession } = useAuthStore();
   const navigate = useNavigate();
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isSwitching, setIsSwitching] = useState(false);
 
   const activeOrgName = user?.activeOrganizationName || 'Admin Portal';
@@ -125,6 +127,16 @@ export default function Header({ onOpenSidebar, isCollapsed, onToggleCollapse }:
         <div className="h-6 w-px bg-gray-200 mx-2" />
 
         <button
+          type="button"
+          onClick={() => setIsChangePasswordOpen(true)}
+          className="flex items-center gap-1.5 text-sm font-bold text-gray-600 hover:text-gray-900 hover:bg-gray-100 px-3 py-2 rounded-xl transition-all"
+          title="Change Password"
+        >
+          <KeyRound className="h-4 w-4" />
+          <span className="hidden lg:inline font-sans uppercase tracking-wider text-xs">Password</span>
+        </button>
+
+        <button
           onClick={() => setIsLogoutModalOpen(true)}
           className="flex items-center gap-2 text-sm font-bold text-himgiri-danger hover:bg-himgiri-danger-light px-4 py-2 rounded-xl transition-all"
         >
@@ -132,6 +144,16 @@ export default function Header({ onOpenSidebar, isCollapsed, onToggleCollapse }:
           <span className="hidden md:inline font-sans uppercase tracking-wider text-xs">Logout</span>
         </button>
       </div>
+
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+        onSuccess={() => {
+          setIsChangePasswordOpen(false);
+          logout();
+          navigate('/admin/login');
+        }}
+      />
 
       <ActionModal
         isOpen={isLogoutModalOpen}

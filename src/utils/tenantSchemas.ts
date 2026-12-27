@@ -119,3 +119,31 @@ export const updateTenantSchema = z.object({
 });
 
 export type UpdateTenantFormValues = z.infer<typeof updateTenantSchema>;
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, 'Current password is required'),
+    newPassword: z
+      .string()
+      .min(8, 'New password must be at least 8 characters')
+      .max(128, 'Max 128 characters'),
+    confirmPassword: z.string().min(1, 'Please confirm your new password'),
+  })
+  .superRefine((data, ctx) => {
+    if (data.newPassword === data.currentPassword) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'New password must be different from your current password',
+        path: ['newPassword'],
+      });
+    }
+    if (data.confirmPassword !== data.newPassword) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Passwords do not match',
+        path: ['confirmPassword'],
+      });
+    }
+  });
+
+export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;

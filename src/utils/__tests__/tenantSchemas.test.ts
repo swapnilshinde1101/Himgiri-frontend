@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   brandingSettingsSchema,
+  changePasswordSchema,
   createTenantSchema,
   paymentSettingsSchema,
   updateTenantSchema,
@@ -125,5 +126,39 @@ describe('tenantSchemas', () => {
         isEnabled: true,
       }).success
     ).toBe(false);
+  });
+
+  it('validates changePasswordSchema rules (min length, difference, confirmation match)', () => {
+    expect(
+      changePasswordSchema.safeParse({
+        currentPassword: 'OldPassword1!',
+        newPassword: 'OldPassword1!',
+        confirmPassword: 'OldPassword1!',
+      }).success
+    ).toBe(false);
+
+    expect(
+      changePasswordSchema.safeParse({
+        currentPassword: 'OldPassword1!',
+        newPassword: 'NewPassword1!',
+        confirmPassword: 'MismatchPassword!',
+      }).success
+    ).toBe(false);
+
+    expect(
+      changePasswordSchema.safeParse({
+        currentPassword: 'OldPassword1!',
+        newPassword: 'short',
+        confirmPassword: 'short',
+      }).success
+    ).toBe(false);
+
+    expect(
+      changePasswordSchema.safeParse({
+        currentPassword: 'OldPassword1!',
+        newPassword: 'NewPassword1!',
+        confirmPassword: 'NewPassword1!',
+      }).success
+    ).toBe(true);
   });
 });
