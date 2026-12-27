@@ -214,6 +214,9 @@ export interface CreateTenantRequest {
   secondaryColor?: string;
   accentColor?: string;
   paymentMode?: PaymentMode;
+  maxOrdersPerMonth?: number | null;
+  maxStaffUsers?: number | null;
+  trialEndsAt?: string | null;
   reuseExistingAdminUser?: boolean;
 }
 

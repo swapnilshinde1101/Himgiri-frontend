@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -12,10 +12,13 @@ import {
   Users,
   ShoppingCart,
   CreditCard,
+  PlayCircle,
+  PauseCircle,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { tenantService } from '../../services/tenantService';
 import { useAuthStore } from '../../store/authStore';
+import type { OrganizationStatus } from '../../types';
 import {
   updateTenantSchema,
   type UpdateTenantFormValues,
@@ -23,12 +26,26 @@ import {
 import Input from '../../components/shared/forms/Input';
 import Button from '../../components/shared/Button';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
+import QuotaUsageBar from '../../components/shared/QuotaUsageBar';
+import ActionModal from '../../components/shared/ActionModal';
+
+function formatIsoToIstDateInput(iso: string): string {
+  // Formats a UTC ISO instant as YYYY-MM-DD in Asia/Kolkata so reopening the page
+  // never shifts the selected trial expiry calendar day backwards.
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(iso));
+}
 
 export default function TenantDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const qc = useQueryClient();
   const switchSession = useAuthStore((s) => s.switchSession);
+  const [pendingStatus, setPendingStatus] = useState<OrganizationStatus | null>(null);
 
   const { data: tenant, isLoading } = useQuery({
     queryKey: ['platform-tenant', id],
@@ -59,7 +76,7 @@ export default function TenantDetailPage() {
       name: tenant.name || '',
       customDomain: tenant.customDomain || '',
       planTier: tenant.planTier || 'Standard',
-      trialEndsAt: tenant.trialEndsAt ? tenant.trialEndsAt.slice(0, 10) : '',
+      trialEndsAt: tenant.trialEndsAt ? formatIsoToIstDateInput(tenant.trialEndsAt) : '',
       maxOrdersPerMonth: tenant.maxOrdersPerMonth != null ? String(tenant.maxOrdersPerMonth) : '',
       maxStaffUsers: tenant.maxStaffUsers != null ? String(tenant.maxStaffUsers) : '',
     });
@@ -71,7 +88,9 @@ export default function TenantDetailPage() {
         name: values.name.trim(),
         customDomain: values.customDomain.trim() || null,
         planTier: values.planTier.trim() || 'Standard',
-        trialEndsAt: values.trialEndsAt ? new Date(`${values.trialEndsAt}T00:00:00Z`).toISOString() : null,
+        trialEndsAt: values.trialEndsAt
+          ? new Date(`${values.trialEndsAt}T23:59:59+05:30`).toISOString()
+          : null,
         maxOrdersPerMonth: values.maxOrdersPerMonth.trim() ? Number(values.maxOrdersPerMonth) : null,
         maxStaffUsers: values.maxStaffUsers.trim() ? Number(values.maxStaffUsers) : null,
       }),
@@ -87,6 +106,16 @@ export default function TenantDetailPage() {
     mutationFn: (isVerified: boolean) => tenantService.platform.verifyDomain(id!, isVerified),
     onSuccess: () => {
       toast.success('Domain verification updated');
+      qc.invalidateQueries({ queryKey: ['platform-tenant', id] });
+      qc.invalidateQueries({ queryKey: ['platform-tenants'] });
+      qc.invalidateQueries({ queryKey: ['platform-dashboard'] });
+    },
+  });
+
+  const statusMutation = useMutation({
+    mutationFn: (status: OrganizationStatus) => tenantService.platform.updateStatus(id!, status, true),
+    onSuccess: (_res, status) => {
+      toast.success(`Organization status updated to ${status}`);
       qc.invalidateQueries({ queryKey: ['platform-tenant', id] });
       qc.invalidateQueries({ queryKey: ['platform-tenants'] });
       qc.invalidateQueries({ queryKey: ['platform-dashboard'] });
@@ -124,11 +153,38 @@ export default function TenantDetailPage() {
             <ArrowLeft className="h-3.5 w-3.5" />
             Back to Organizations
           </button>
-          <h1 className="text-3xl font-black text-gray-900 tracking-tight">{tenant.name}</h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="text-3xl font-black text-gray-900 tracking-tight">{tenant.name}</h1>
+            {tenant.isTrialExpired && (
+              <span className="text-xs font-bold px-2.5 py-1 rounded-full border bg-red-50 text-red-700 border-red-200">
+                Trial Expired
+              </span>
+            )}
+          </div>
           <p className="text-xs font-mono text-gray-500">/s/{tenant.slug} • Status: {tenant.status}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {(tenant.status === 'Trial' || tenant.status === 'Suspended') && (
+            <Button
+              variant="outline"
+              onClick={() => setPendingStatus('Active')}
+              className="gap-1.5 border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+            >
+              <PlayCircle className="h-4 w-4" />
+              {tenant.status === 'Trial' ? 'Activate Plan' : 'Activate'}
+            </Button>
+          )}
+          {tenant.status !== 'Suspended' && (
+            <Button
+              variant="outline"
+              onClick={() => setPendingStatus('Suspended')}
+              className="gap-1.5 border-red-200 text-red-700 hover:bg-red-50"
+            >
+              <PauseCircle className="h-4 w-4" />
+              Suspend
+            </Button>
+          )}
           <Button onClick={handleOpenAdmin} className="gap-2">
             <LogIn className="h-4 w-4" />
             Open Admin
@@ -166,6 +222,25 @@ export default function TenantDetailPage() {
             <p className="text-xs text-gray-500 font-medium">Payment Mode</p>
             <p className="text-sm font-black text-gray-900">{tenant.paymentMode}</p>
           </div>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-black uppercase tracking-wider text-gray-800">Live Plan Usage</h2>
+          <span className="text-xs text-gray-500">Orders reset monthly (IST)</span>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          <QuotaUsageBar
+            label="Orders this month"
+            current={tenant.ordersThisMonth ?? 0}
+            max={tenant.maxOrdersPerMonth}
+          />
+          <QuotaUsageBar
+            label="Active staff seats"
+            current={tenant.staffCount}
+            max={tenant.maxStaffUsers}
+          />
         </div>
       </div>
 
@@ -250,6 +325,28 @@ export default function TenantDetailPage() {
           </Button>
         </div>
       </form>
+
+      <ActionModal
+        isOpen={!!pendingStatus}
+        onClose={() => setPendingStatus(null)}
+        onConfirm={() => {
+          if (!pendingStatus) return;
+          statusMutation.mutate(pendingStatus);
+          setPendingStatus(null);
+        }}
+        variant={pendingStatus === 'Suspended' ? 'warning' : 'success'}
+        title={
+          pendingStatus === 'Suspended'
+            ? `Suspend ${tenant.name}?`
+            : `Activate ${tenant.name}?`
+        }
+        message={
+          pendingStatus === 'Suspended'
+            ? 'Parents and tenant admins will immediately lose access to this storefront and workspace until reactivated.'
+            : 'This sets the organization status to Active and restores full storefront/admin access.'
+        }
+        confirmText={pendingStatus === 'Suspended' ? 'Suspend Organization' : 'Activate Plan'}
+      />
     </div>
   );
 }

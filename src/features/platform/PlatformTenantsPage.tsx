@@ -219,23 +219,26 @@ export default function PlatformTenantsPage() {
                 Details
               </button>
 
-              {tenant.status === 'Suspended' ? (
-                <button
-                  onClick={() => setPendingStatusChange({ tenant, nextStatus: 'Active' })}
-                  className="ml-auto inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 rounded-xl transition-colors"
-                >
-                  <PlayCircle className="h-3.5 w-3.5" />
-                  Activate
-                </button>
-              ) : (
-                <button
-                  onClick={() => setPendingStatusChange({ tenant, nextStatus: 'Suspended' })}
-                  className="ml-auto inline-flex items-center gap-1.5 text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-xl transition-colors"
-                >
-                  <PauseCircle className="h-3.5 w-3.5" />
-                  Suspend
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-2 ml-auto">
+                {(tenant.status === 'Trial' || tenant.status === 'Suspended') && (
+                  <button
+                    onClick={() => setPendingStatusChange({ tenant, nextStatus: 'Active' })}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 rounded-xl transition-colors"
+                  >
+                    <PlayCircle className="h-3.5 w-3.5" />
+                    {tenant.status === 'Trial' ? 'Activate Plan' : 'Activate'}
+                  </button>
+                )}
+                {tenant.status !== 'Suspended' && (
+                  <button
+                    onClick={() => setPendingStatusChange({ tenant, nextStatus: 'Suspended' })}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-xl transition-colors"
+                  >
+                    <PauseCircle className="h-3.5 w-3.5" />
+                    Suspend
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         ))}
