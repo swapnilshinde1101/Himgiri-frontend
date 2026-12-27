@@ -160,7 +160,7 @@ export interface LoginRequest {
 
 export interface AuthUser {
   token: string;
-  refreshToken: string;
+  refreshToken?: string;
   name: string;
   email: string;
   role: AdminRole;

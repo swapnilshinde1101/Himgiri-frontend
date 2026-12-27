@@ -23,9 +23,7 @@ export default function Header({ onOpenSidebar, isCollapsed, onToggleCollapse }:
   const organizations = user?.organizations || [];
 
   const handleLogout = async () => {
-    if (user?.refreshToken) {
-      await authService.logout(user.refreshToken);
-    }
+    await authService.logout();
     logout();
     toast.success('Logged out successfully');
     navigate('/admin/login');

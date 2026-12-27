@@ -8,11 +8,15 @@ interface AuthState {
   token: string | null;
   setUser: (user: AuthUser) => void;
   switchSession: (user: AuthUser) => void;
-  // A refresh only returns new tokens, not the full profile — this updates just
-  // those fields on the existing user rather than requiring a fresh setUser call.
-  updateTokens: (token: string, refreshToken: string, expiresAt: string) => void;
+  // A refresh only returns a new short-lived access token (the refresh token stays in an HttpOnly cookie).
+  updateTokens: (token: string, expiresAt: string) => void;
   logout: () => void;
   isAuthenticated: () => boolean;
+}
+
+function stripRefreshToken(user: AuthUser): AuthUser {
+  const { refreshToken: _ignored, ...safeUser } = user;
+  return safeUser;
 }
 
 export const useAuthStore = create<AuthState>()(
@@ -22,20 +26,22 @@ export const useAuthStore = create<AuthState>()(
       token: null,
 
       setUser: (user) => {
-        set({ user, token: user.token });
+        const safeUser = stripRefreshToken(user);
+        set({ user: safeUser, token: safeUser.token });
       },
 
       // Mandatory cache clear on org switch so zero stale queries from Tenant A bleed into Tenant B.
       switchSession: (user) => {
         queryClient.clear();
-        set({ user, token: user.token });
+        const safeUser = stripRefreshToken(user);
+        set({ user: safeUser, token: safeUser.token });
       },
 
-      updateTokens: (token, refreshToken, expiresAt) => {
+      updateTokens: (token, expiresAt) => {
         const { user } = get();
         if (!user) return;
         set({
-          user: { ...user, token, refreshToken, expiresAt },
+          user: { ...user, token, expiresAt },
           token,
         });
       },
@@ -46,16 +52,11 @@ export const useAuthStore = create<AuthState>()(
       },
 
       isAuthenticated: () => {
-        // This is a client-side routing gate, not the real security boundary (the API
-        // enforces that per request). It deliberately does NOT check the access token's
-        // own expiry — that token is short-lived by design (15 min) and silently renewed
-        // by the api.ts interceptor via the refresh token, so checking it here would force
-        // a full logout-and-redirect every 15 minutes regardless of session validity.
-        // Presence of a refresh token means there's a session that can still be renewed;
-        // if that refresh token is itself expired/revoked, the next API call's failed
-        // silent-refresh attempt is what actually logs the user out.
-        const { user } = get();
-        return !!user?.refreshToken;
+        // Client-side routing gate only (API enforces JWT + HttpOnly refresh cookie).
+        // Presence of user metadata allows silent refresh via the HttpOnly cookie if the
+        // short-lived 15-min access token expired across reloads; if the cookie itself is
+        // expired/revoked, the next API call's failed refresh forces logout to /admin/login.
+        return !!get().user;
       },
     }),
     {
