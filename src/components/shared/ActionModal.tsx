@@ -1,4 +1,5 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { 
   AlertTriangle, 
   Trash2, 
@@ -83,8 +84,8 @@ export default function ActionModal({
   const config = configs[variant];
   const Icon = config.icon;
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={title}>
       <div 
         className="absolute inset-0 bg-himgiri-secondary-dark/40 backdrop-blur-sm transition-opacity"
         onClick={onClose}
@@ -134,6 +135,7 @@ export default function ActionModal({
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
