@@ -9,6 +9,9 @@ import {
   Settings,
   Building2,
   Sparkles,
+  AlertOctagon,
+  History,
+  ShieldCheck,
 } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { usePlatformBranding } from '../../hooks/usePlatformBranding';
@@ -99,6 +102,27 @@ export default function Sidebar({ isOpen, onClose, isCollapsed }: SidebarProps) 
       label: 'Organizations',
       path: '/platform/tenants',
       icon: Building2,
+      roles: ['SuperAdmin'],
+      permissions: [],
+    },
+    {
+      label: 'Error Logs',
+      path: '/platform/errors',
+      icon: AlertOctagon,
+      roles: ['SuperAdmin'],
+      permissions: [],
+    },
+    {
+      label: 'Audit Log',
+      path: '/platform/audit-logs',
+      icon: History,
+      roles: ['SuperAdmin'],
+      permissions: [],
+    },
+    {
+      label: 'Operators',
+      path: '/platform/admins',
+      icon: ShieldCheck,
       roles: ['SuperAdmin'],
       permissions: [],
     },
