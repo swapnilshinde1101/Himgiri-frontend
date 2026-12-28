@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Menu, LogOut, Bell, ChevronLeft, ChevronRight, Building2, ShieldCheck, ArrowLeftRight, KeyRound } from 'lucide-react';
+import { Menu, LogOut, ChevronLeft, ChevronRight, Building2, ShieldCheck, ArrowLeftRight, KeyRound } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { authService } from '../../services/authService';
 import { tenantService } from '../../services/tenantService';
@@ -35,6 +35,21 @@ export default function Header({ onOpenSidebar, isCollapsed, onToggleCollapse }:
     logout();
     toast.success('Logged out successfully');
     navigate('/admin/login');
+  };
+
+  const handleExitToPlatform = async () => {
+    if (user?.isImpersonated && organizations.length > 0) {
+      setIsSwitching(true);
+      try {
+        const restored = await tenantService.switchOrganization(organizations[0].id);
+        switchSession(restored);
+      } catch {
+        // Still return to platform console even if switching back fails
+      } finally {
+        setIsSwitching(false);
+      }
+    }
+    navigate('/platform/dashboard');
   };
 
   const handleSwitchOrg = async (targetOrgId: string) => {
@@ -96,24 +111,20 @@ export default function Header({ onOpenSidebar, isCollapsed, onToggleCollapse }:
           </div>
         )}
 
-        {!isPlatformRoute && user?.isImpersonated && (
-          <button
-            onClick={() => navigate('/platform/dashboard')}
-            className="hidden md:flex items-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-xl transition-all"
-            title="Viewing organization as Platform Admin"
-          >
-            <ShieldCheck className="h-3.5 w-3.5" />
-            <span>Impersonating</span>
-          </button>
-        )}
-
         {!isPlatformRoute && user?.isPlatformSuperAdmin && (
           <button
-            onClick={() => navigate('/platform/dashboard')}
-            className="hidden sm:flex items-center gap-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-2 rounded-xl transition-all"
+            type="button"
+            disabled={isSwitching}
+            onClick={handleExitToPlatform}
+            className={
+              user.isImpersonated
+                ? 'flex items-center gap-1.5 text-xs font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 px-3 py-2 rounded-xl transition-all'
+                : 'hidden sm:flex items-center gap-1.5 text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 px-3 py-2 rounded-xl transition-all'
+            }
+            title={user.isImpersonated ? 'Exit impersonated school session and return to platform' : 'Return to Platform Console'}
           >
             <ShieldCheck className="h-4 w-4" />
-            <span>Back to Platform</span>
+            <span>{user.isImpersonated ? 'Exit to Platform' : 'Back to Platform'}</span>
           </button>
         )}
 
@@ -123,12 +134,6 @@ export default function Header({ onOpenSidebar, isCollapsed, onToggleCollapse }:
             <span>{user.activeOrganizationSlug}</span>
           </div>
         )}
-
-        {/* Notifications Placeholder */}
-        <button className="p-2 text-himgiri-secondary hover:text-himgiri-primary hover:bg-himgiri-secondary-light rounded-full transition-all relative">
-          <Bell className="h-5 w-5" />
-          <span className="absolute top-2 right-2 h-2 w-2 bg-himgiri-danger rounded-full border-2 border-white"></span>
-        </button>
 
         <div className="h-6 w-px bg-gray-200 mx-2" />
 
