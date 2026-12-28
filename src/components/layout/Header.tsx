@@ -1,5 +1,17 @@
-import React, { useState } from 'react';
-import { Menu, LogOut, ChevronLeft, ChevronRight, Building2, ShieldCheck, ArrowLeftRight, KeyRound } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Menu,
+  LogOut,
+  ChevronLeft,
+  ChevronRight,
+  ChevronDown,
+  Building2,
+  ShieldCheck,
+  ArrowLeftRight,
+  KeyRound,
+  User as UserIcon,
+  Info,
+} from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
 import { authService } from '../../services/authService';
 import { tenantService } from '../../services/tenantService';
@@ -7,6 +19,8 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { usePlatformBranding } from '../../hooks/usePlatformBranding';
 import ActionModal from '../shared/ActionModal';
 import ChangePasswordModal from './ChangePasswordModal';
+import ProfileModal from './ProfileModal';
+import AboutSystemModal from './AboutSystemModal';
 import toast from 'react-hot-toast';
 
 interface HeaderProps {
@@ -21,14 +35,41 @@ export default function Header({ onOpenSidebar, isCollapsed, onToggleCollapse }:
   const { pathname } = useLocation();
   const { appName } = usePlatformBranding();
   const isPlatformRoute = pathname.startsWith('/platform');
+
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
   const [isSwitching, setIsSwitching] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
 
   const headerTitle = isPlatformRoute
     ? `${appName} Platform`
     : (user?.activeOrganizationName || appName);
   const organizations = user?.organizations || [];
+  const roleLabel = isPlatformRoute
+    ? 'Platform Admin'
+    : (user?.role || '');
+  const userInitial = user?.name?.trim()?.charAt(0)?.toUpperCase() || 'U';
+
+  useEffect(() => {
+    if (!isMenuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setIsMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isMenuOpen]);
 
   const handleLogout = async () => {
     await authService.logout();
@@ -69,10 +110,11 @@ export default function Header({ onOpenSidebar, isCollapsed, onToggleCollapse }:
 
   return (
     <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 lg:px-8 sticky top-0 z-30">
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 min-w-0">
         <button
           className="p-2 rounded-md text-himgiri-secondary lg:hidden hover:bg-himgiri-secondary-light"
           onClick={onOpenSidebar}
+          aria-label="Open sidebar"
         >
           <Menu className="h-6 w-6" />
         </button>
@@ -135,26 +177,105 @@ export default function Header({ onOpenSidebar, isCollapsed, onToggleCollapse }:
           </div>
         )}
 
-        <div className="h-6 w-px bg-gray-200 mx-2" />
+        <div className="h-6 w-px bg-gray-200 mx-1" />
 
-        <button
-          type="button"
-          onClick={() => setIsChangePasswordOpen(true)}
-          className="flex items-center gap-1.5 text-sm font-bold text-gray-600 hover:text-gray-900 hover:bg-gray-100 px-3 py-2 rounded-xl transition-all"
-          title="Change Password"
-        >
-          <KeyRound className="h-4 w-4" />
-          <span className="hidden lg:inline font-sans uppercase tracking-wider text-xs">Password</span>
-        </button>
+        {/* Account Dropdown Menu */}
+        <div className="relative" ref={menuRef}>
+          <button
+            type="button"
+            onClick={() => setIsMenuOpen((prev) => !prev)}
+            className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 hover:bg-gray-100 transition-colors focus:outline-none focus:ring-2 focus:ring-himgiri-primary/20"
+            aria-haspopup="menu"
+            aria-expanded={isMenuOpen}
+          >
+            <div className="h-9 w-9 shrink-0 rounded-xl bg-himgiri-primary-light text-himgiri-primary flex items-center justify-center font-black text-sm">
+              {userInitial}
+            </div>
+            <div className="hidden md:block text-left leading-tight max-w-[160px]">
+              <p className="text-sm font-bold text-gray-900 truncate">{user?.name}</p>
+              <p className="text-[10px] font-black uppercase tracking-wider text-gray-400 truncate">
+                {roleLabel}
+              </p>
+            </div>
+            <ChevronDown className={`h-4 w-4 text-gray-400 transition-transform ${isMenuOpen ? 'rotate-180' : ''}`} />
+          </button>
 
-        <button
-          onClick={() => setIsLogoutModalOpen(true)}
-          className="flex items-center gap-2 text-sm font-bold text-himgiri-danger hover:bg-himgiri-danger-light px-4 py-2 rounded-xl transition-all"
-        >
-          <LogOut className="h-4 w-4" />
-          <span className="hidden md:inline font-sans uppercase tracking-wider text-xs">Logout</span>
-        </button>
+          {isMenuOpen && (
+            <div
+              role="menu"
+              className="absolute right-0 mt-2 w-60 bg-white rounded-2xl border border-gray-200 shadow-xl py-2 z-50 animate-in fade-in zoom-in-95 duration-150"
+            >
+              <div className="px-4 py-2.5 border-b border-gray-100">
+                <p className="text-sm font-bold text-gray-900 truncate">{user?.name}</p>
+                <p className="text-xs text-gray-500 truncate font-mono">{user?.email}</p>
+              </div>
+
+              <div className="py-1">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    setIsProfileOpen(true);
+                  }}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors"
+                >
+                  <UserIcon className="h-4 w-4 text-gray-400" />
+                  My Profile
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    setIsChangePasswordOpen(true);
+                  }}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors"
+                >
+                  <KeyRound className="h-4 w-4 text-gray-400" />
+                  Change Password
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    setIsAboutOpen(true);
+                  }}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 hover:text-gray-900 transition-colors"
+                >
+                  <Info className="h-4 w-4 text-gray-400" />
+                  About System
+                </button>
+              </div>
+
+              <div className="pt-1 border-t border-gray-100">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setIsMenuOpen(false);
+                    setIsLogoutModalOpen(true);
+                  }}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-bold text-red-600 hover:bg-red-50 transition-colors"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Sign Out
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
+
+      {user && (
+        <ProfileModal
+          isOpen={isProfileOpen}
+          onClose={() => setIsProfileOpen(false)}
+          user={user}
+          isPlatformRoute={isPlatformRoute}
+        />
+      )}
 
       <ChangePasswordModal
         isOpen={isChangePasswordOpen}
@@ -166,14 +287,20 @@ export default function Header({ onOpenSidebar, isCollapsed, onToggleCollapse }:
         }}
       />
 
+      <AboutSystemModal
+        isOpen={isAboutOpen}
+        onClose={() => setIsAboutOpen(false)}
+        scopeLabel={headerTitle}
+      />
+
       <ActionModal
         isOpen={isLogoutModalOpen}
         onClose={() => setIsLogoutModalOpen(false)}
         onConfirm={handleLogout}
         variant="warning"
-        title="Confirm Logout"
-        message={`Are you sure you want to log out of ${headerTitle}?`}
-        confirmText="Logout Now"
+        title="Confirm Sign Out"
+        message={`Are you sure you want to sign out of ${headerTitle}?`}
+        confirmText="Sign Out"
       />
     </header>
   );

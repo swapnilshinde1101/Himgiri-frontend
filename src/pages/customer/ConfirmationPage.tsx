@@ -119,16 +119,16 @@ export default function ConfirmationPage() {
 
   if (status === 'failed') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="text-center space-y-4 max-w-md">
+      <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+        <div className="bg-white rounded-3xl shadow-lg p-8 w-full max-w-md text-center space-y-5">
           <div className="text-red-500 text-6xl">✗</div>
           <h1 className="text-2xl font-black text-gray-900">Payment Failed</h1>
-          <p className="text-gray-600">
+          <p className="text-gray-600 text-sm">
             Your payment could not be processed. No amount has been charged.
           </p>
           <button
             onClick={() => navigate('/')}
-            className="bg-blue-600 text-white px-6 py-3 rounded-xl font-bold"
+            className="w-full bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-bold transition-all"
           >
             Try Again
           </button>

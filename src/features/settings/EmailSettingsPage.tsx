@@ -191,7 +191,7 @@ export default function EmailSettingsPage(): JSX.Element {
   const currentPresetInfo = PROVIDER_PRESETS.find(p => p.name === selectedPreset);
 
   return (
-    <div className="space-y-8 max-w-5xl">
+    <div className="space-y-8 max-w-5xl mx-auto">
       {/* Header & Status Banner */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>

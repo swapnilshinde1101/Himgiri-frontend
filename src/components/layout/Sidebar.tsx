@@ -174,7 +174,10 @@ export default function Sidebar({ isOpen, onClose, isCollapsed }: SidebarProps) 
       )}>
         <div className="h-full flex flex-col overflow-hidden">
           {/* Logo Section */}
-          <div className="h-16 flex items-center justify-between px-6 border-b border-gray-50 bg-himgiri-primary flex-shrink-0">
+          <div className={clsx(
+            "h-16 flex items-center border-b border-gray-50 bg-himgiri-primary flex-shrink-0",
+            isCollapsed ? "justify-center px-2" : "justify-between px-6"
+          )}>
             <div className="flex items-center gap-3 text-white overflow-hidden">
               <PlatformLogo
                 name={sidebarTitle}
@@ -251,28 +254,6 @@ export default function Sidebar({ isOpen, onClose, isCollapsed }: SidebarProps) 
               </NavLink>
             ))}
           </nav>
-
-          {/* User Profile Footer */}
-          <div className="p-4 border-t border-gray-50 bg-gray-50/50 flex-shrink-0">
-            <div className={clsx(
-                "flex items-center bg-white rounded-2xl border border-gray-100 shadow-sm transition-all duration-300",
-                isCollapsed ? "justify-center p-2" : "justify-between p-3"
-            )}>
-              <div className="flex items-center gap-3 overflow-hidden">
-                <div className="h-10 w-10 shrink-0 rounded-xl bg-himgiri-primary-light flex items-center justify-center text-himgiri-primary font-bold">
-                  {user?.name.charAt(0)}
-                </div>
-                {!isCollapsed && (
-                    <div className="overflow-hidden animate-in fade-in duration-500">
-                      <p className="text-sm font-bold text-gray-900 truncate">{user?.name}</p>
-                      <p className="text-[10px] uppercase tracking-widest text-himgiri-secondary-dark/50 font-black">
-                        {isPlatformRoute ? 'Platform Admin' : user?.role}
-                      </p>
-                    </div>
-                )}
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </>

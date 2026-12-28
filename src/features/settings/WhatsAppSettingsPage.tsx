@@ -79,7 +79,7 @@ export default function WhatsAppSettingsPage() {
     <form
       noValidate
       onSubmit={handleSubmit((values) => saveMutation.mutate(values))}
-      className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-6 max-w-3xl"
+      className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-6 max-w-3xl mx-auto"
     >
       <div className="flex items-center gap-3">
         <div className="p-2.5 rounded-xl bg-green-50 text-green-600">
@@ -125,7 +125,7 @@ export default function WhatsAppSettingsPage() {
         />
       </div>
 
-      <div className="space-y-1 max-w-md">
+      <div className="space-y-1">
         <Input
           label="API Key / Bearer Token"
           type="password"

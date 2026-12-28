@@ -18,13 +18,13 @@ export default function TabManager({ tabs, selectedIndex, onChange }: TabManager
   return (
     <div className="w-full mb-6">
       <Tab.Group selectedIndex={selectedIndex} onChange={onChange}>
-        <Tab.List className="flex space-x-1 rounded-2xl bg-gray-100 p-1.5 border border-gray-200 shadow-inner">
+        <Tab.List className="flex space-x-1 overflow-x-auto rounded-2xl bg-gray-100 p-1.5 border border-gray-200 shadow-inner">
           {tabs.map((tab) => (
             <Tab
               key={tab.id}
               className={({ selected }) =>
                 clsx(
-                  'w-full rounded-xl py-2.5 text-sm font-bold leading-5 transition-all outline-none',
+                  'flex-1 min-w-fit whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-bold leading-5 transition-all outline-none',
                   'flex items-center justify-center gap-2',
                   selected
                     ? 'bg-white text-himgiri-primary shadow-soft ring-1 ring-black/5'
