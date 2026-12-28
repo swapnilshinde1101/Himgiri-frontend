@@ -13,6 +13,7 @@ const ACTION_OPTIONS = [
   'StatusChanged',
   'DomainVerificationChanged',
   'Impersonated',
+  'ExitedImpersonation',
   'StaffUnlocked',
   'StaffPasswordReset',
   'PlatformOperatorCreated',

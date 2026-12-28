@@ -177,5 +177,13 @@ export const tenantService = {
       }
       return normalizeUserRole(data.data);
     },
+
+    exitImpersonation: async (): Promise<AuthUser> => {
+      const { data } = await api.post<ApiResponse<AuthUser>>('/platform/exit-impersonation');
+      if (data.statusCode !== 200 || !data.data) {
+        throw new Error(data.message || 'Failed to exit school workspace.');
+      }
+      return normalizeUserRole(data.data);
+    },
   },
 };
