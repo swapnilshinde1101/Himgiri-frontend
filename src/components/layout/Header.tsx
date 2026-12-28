@@ -38,13 +38,13 @@ export default function Header({ onOpenSidebar, isCollapsed, onToggleCollapse }:
   };
 
   const handleExitToPlatform = async () => {
-    if (user?.isImpersonated && organizations.length > 0) {
+    if (user?.isPlatformSuperAdmin && (user.isImpersonated || user.activeOrganizationId)) {
       setIsSwitching(true);
       try {
-        const restored = await tenantService.switchOrganization(organizations[0].id);
-        switchSession(restored);
+        const platformSession = await tenantService.platform.exitImpersonation();
+        switchSession(platformSession);
       } catch {
-        // Still return to platform console even if switching back fails
+        // Still return to platform console even if exiting fails
       } finally {
         setIsSwitching(false);
       }
