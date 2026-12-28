@@ -86,7 +86,7 @@ export default function PlatformSettingsPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6 max-w-4xl mx-auto">
       <div>
         <h1 className="text-3xl font-black text-gray-900 tracking-tight flex items-center gap-3">
           <Sparkles className="h-8 w-8 text-indigo-600" />

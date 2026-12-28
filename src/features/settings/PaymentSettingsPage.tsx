@@ -89,7 +89,7 @@ export default function PaymentSettingsPage() {
     <form
       noValidate
       onSubmit={handleSubmit((values) => saveMutation.mutate(values))}
-      className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-6 max-w-3xl"
+      className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-6 max-w-3xl mx-auto"
     >
       <div className="flex items-center gap-3">
         <div className="p-2.5 rounded-xl bg-emerald-50 text-emerald-600">
