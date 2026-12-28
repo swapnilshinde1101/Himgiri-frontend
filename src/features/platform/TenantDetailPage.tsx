@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { tenantService } from '../../services/tenantService';
+import { platformOpsService } from '../../services/platformOpsService';
 import { useAuthStore } from '../../store/authStore';
 import type { OrganizationStatus } from '../../types';
 import {
@@ -29,6 +30,8 @@ import Button from '../../components/shared/Button';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import QuotaUsageBar from '../../components/shared/QuotaUsageBar';
 import ActionModal from '../../components/shared/ActionModal';
+import TenantHealthStrip from './components/TenantHealthStrip';
+import TenantStaffPanel from './components/TenantStaffPanel';
 
 function formatIsoToIstDateInput(iso: string): string {
   // Formats a UTC ISO instant as YYYY-MM-DD in Asia/Kolkata so reopening the page
@@ -58,6 +61,18 @@ export default function TenantDetailPage() {
   const { data: auditLogs = [] } = useQuery({
     queryKey: ['platform-tenant-audit-logs', id],
     queryFn: () => tenantService.platform.getAuditLogs(id!),
+    enabled: !!id,
+  });
+
+  const { data: health } = useQuery({
+    queryKey: ['platform-tenant-health', id],
+    queryFn: () => platformOpsService.getTenantHealth(id!),
+    enabled: !!id,
+  });
+
+  const { data: staff = [] } = useQuery({
+    queryKey: ['platform-tenant-staff', id],
+    queryFn: () => platformOpsService.getTenantStaff(id!),
     enabled: !!id,
   });
 
@@ -262,6 +277,8 @@ export default function TenantDetailPage() {
         </div>
       </div>
 
+      {health && <TenantHealthStrip health={health} />}
+
       <div className="bg-white rounded-2xl border border-gray-200 p-5 space-y-4">
         <div className="flex items-center justify-between">
           <h2 className="text-sm font-black uppercase tracking-wider text-gray-800">Live Plan Usage</h2>
@@ -398,6 +415,8 @@ export default function TenantDetailPage() {
           </Button>
         </div>
       </form>
+
+      <TenantStaffPanel tenantId={tenant.id} staff={staff} />
 
       <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4">
         <div className="flex items-center gap-2">

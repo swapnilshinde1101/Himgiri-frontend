@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -14,6 +14,7 @@ import {
   ShoppingCart,
   Settings,
   ArrowLeft,
+  Search,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { tenantService } from '../../services/tenantService';
@@ -36,6 +37,9 @@ export default function PlatformTenantsPage() {
   const navigate = useNavigate();
   const switchSession = useAuthStore((s) => s.switchSession);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'Active' | 'Trial' | 'TrialExpired' | 'Suspended'>('ALL');
+  const [planFilter, setPlanFilter] = useState<string>('ALL');
   const [pendingStatusChange, setPendingStatusChange] = useState<{
     tenant: PlatformTenantSummary;
     nextStatus: OrganizationStatus;
@@ -46,6 +50,33 @@ export default function PlatformTenantsPage() {
     queryKey: ['platform-tenants'],
     queryFn: () => tenantService.platform.getTenants(),
   });
+
+  const planOptions = useMemo(
+    () => Array.from(new Set(tenants.map((t) => t.planTier))).sort(),
+    [tenants]
+  );
+
+  const filteredTenants = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return tenants.filter((t) => {
+      if (q) {
+        const match =
+          t.name.toLowerCase().includes(q) ||
+          t.slug.toLowerCase().includes(q) ||
+          (t.customDomain && t.customDomain.toLowerCase().includes(q));
+        if (!match) return false;
+      }
+      if (statusFilter === 'TrialExpired') {
+        if (!t.isTrialExpired) return false;
+      } else if (statusFilter !== 'ALL' && t.status !== statusFilter) {
+        return false;
+      }
+      if (planFilter !== 'ALL' && t.planTier !== planFilter) {
+        return false;
+      }
+      return true;
+    });
+  }, [tenants, search, statusFilter, planFilter]);
 
   const statusMutation = useMutation({
     mutationFn: ({ id, status, reason }: { id: string; status: OrganizationStatus; reason?: string }) =>
@@ -112,8 +143,55 @@ export default function PlatformTenantsPage() {
         </Button>
       </div>
 
+      {/* Search & Filter Bar */}
+      <div className="bg-white rounded-2xl border border-gray-200 p-4 flex flex-col md:flex-row gap-3 md:items-center">
+        <div className="relative flex-1">
+          <Search className="h-4 w-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search by school name, slug, or custom domain..."
+            className="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as typeof statusFilter)}
+          className="h-10 rounded-xl border border-gray-200 bg-white px-3 text-xs font-bold text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          aria-label="Filter by status"
+        >
+          <option value="ALL">All Statuses</option>
+          <option value="Active">Active</option>
+          <option value="Trial">Trial</option>
+          <option value="TrialExpired">Trial Expired</option>
+          <option value="Suspended">Suspended</option>
+        </select>
+        <select
+          value={planFilter}
+          onChange={(e) => setPlanFilter(e.target.value)}
+          className="h-10 rounded-xl border border-gray-200 bg-white px-3 text-xs font-bold text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          aria-label="Filter by plan"
+        >
+          <option value="ALL">All Plans</option>
+          {planOptions.map((plan) => (
+            <option key={plan} value={plan}>
+              {plan}
+            </option>
+          ))}
+        </select>
+        <span className="text-xs font-bold text-gray-500 whitespace-nowrap">
+          {filteredTenants.length} / {tenants.length}
+        </span>
+      </div>
+
+      {filteredTenants.length === 0 ? (
+        <div className="bg-white rounded-2xl border border-gray-200 p-10 text-center text-sm text-gray-500">
+          No organizations match your current filters.
+        </div>
+      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {tenants.map((tenant) => (
+        {filteredTenants.map((tenant) => (
           <div
             key={tenant.id}
             className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 space-y-4 hover:shadow-md transition-shadow"
@@ -257,6 +335,7 @@ export default function PlatformTenantsPage() {
           </div>
         ))}
       </div>
+      )}
 
       <CreateTenantModal
         isOpen={isCreateOpen}

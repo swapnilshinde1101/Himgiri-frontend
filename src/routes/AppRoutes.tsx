@@ -51,6 +51,9 @@ const PlatformDashboardPage = lazy(() => import('../features/platform/PlatformDa
 const PlatformTenantsPage = lazy(() => import('../features/platform/PlatformTenantsPage'));
 const TenantDetailPage = lazy(() => import('../features/platform/TenantDetailPage'));
 const PlatformSettingsPage = lazy(() => import('../features/platform/PlatformSettingsPage'));
+const PlatformErrorsPage = lazy(() => import('../features/platform/PlatformErrorsPage'));
+const PlatformAuditLogsPage = lazy(() => import('../features/platform/PlatformAuditLogsPage'));
+const PlatformAdminsPage = lazy(() => import('../features/platform/PlatformAdminsPage'));
 
 export default function AppRoutes() {
   return (
@@ -82,6 +85,9 @@ export default function AppRoutes() {
           <Route path="dashboard" element={<PlatformDashboardPage />} />
           <Route path="tenants" element={<PlatformTenantsPage />} />
           <Route path="tenants/:id" element={<TenantDetailPage />} />
+          <Route path="errors" element={<PlatformErrorsPage />} />
+          <Route path="audit-logs" element={<PlatformAuditLogsPage />} />
+          <Route path="admins" element={<PlatformAdminsPage />} />
           <Route path="settings" element={<PlatformSettingsPage />} />
         </Route>
 

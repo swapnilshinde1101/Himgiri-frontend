@@ -289,6 +289,88 @@ export interface UpdatePlatformSettingsRequest {
   alertEmail?: string | null;
 }
 
+export interface PagedPlatformResult<T> {
+  items: T[];
+  totalCount: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface PlatformTenantIntegrationHealth {
+  brandingConfigured: boolean;
+  paymentEnabled: boolean;
+  paymentMode: PaymentMode;
+  emailConfigured: boolean;
+  whatsAppEnabled: boolean;
+  customDomain?: string | null;
+  isCustomDomainVerified: boolean;
+}
+
+export interface PlatformTenantStaff {
+  userId: string;
+  name: string;
+  email: string;
+  role: AdminRole;
+  isPrimaryAdmin: boolean;
+  isMembershipActive: boolean;
+  isUserActive: boolean;
+  isPlatformSuperAdmin: boolean;
+  isLockedOut: boolean;
+  lockoutEnd?: string | null;
+  lastLoginAt?: string | null;
+  membershipCount: number;
+}
+
+export interface PlatformApiErrorLog {
+  id: string;
+  organizationId?: string | null;
+  organizationName?: string | null;
+  requestType: string;
+  url: string;
+  queryParams?: string | null;
+  payload?: string | null;
+  response?: string | null;
+  responseCode: number;
+  userEmail?: string | null;
+  exceptionMessage?: string | null;
+  stackTrace?: string | null;
+  ipAddress?: string | null;
+  createdAt: string;
+}
+
+export interface PlatformAuditLogItem {
+  id: string;
+  organizationId: string;
+  organizationName?: string | null;
+  organizationSlug?: string | null;
+  actorUserId?: string | null;
+  actorEmail?: string | null;
+  action: string;
+  fieldName: string;
+  oldValue?: string | null;
+  newValue?: string | null;
+  reason?: string | null;
+  createdAt: string;
+}
+
+export interface PlatformOperator {
+  id: string;
+  name: string;
+  email: string;
+  isActive: boolean;
+  isLockedOut: boolean;
+  lockoutEnd?: string | null;
+  lastLoginAt?: string | null;
+  organizationCount: number;
+  createdAt: string;
+}
+
+export interface CreatePlatformOperatorRequest {
+  name: string;
+  email: string;
+  password: string;
+}
+
 // ── Auth ──
 export interface LoginRequest {
   email: string;
