@@ -109,6 +109,7 @@ export default function Header({ onOpenSidebar, isCollapsed, onToggleCollapse }:
   };
 
   return (
+    <>
     <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-4 lg:px-8 sticky top-0 z-30">
       <div className="flex items-center gap-2 min-w-0">
         <button
@@ -267,6 +268,7 @@ export default function Header({ onOpenSidebar, isCollapsed, onToggleCollapse }:
           )}
         </div>
       </div>
+    </header>
 
       {user && (
         <ProfileModal
@@ -302,6 +304,6 @@ export default function Header({ onOpenSidebar, isCollapsed, onToggleCollapse }:
         message={`Are you sure you want to sign out of ${headerTitle}?`}
         confirmText="Sign Out"
       />
-    </header>
+    </>
   );
 }

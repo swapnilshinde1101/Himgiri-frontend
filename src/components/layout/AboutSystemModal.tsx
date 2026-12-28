@@ -1,3 +1,5 @@
+import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Mail } from 'lucide-react';
 import { usePlatformBranding } from '../../hooks/usePlatformBranding';
 import PlatformLogo from '../shared/PlatformLogo';
@@ -12,10 +14,19 @@ interface AboutSystemModalProps {
 export default function AboutSystemModal({ isOpen, onClose, scopeLabel }: AboutSystemModalProps) {
   const { appName, branding, poweredByText } = usePlatformBranding();
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
-  return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="About System">
       <div
         className="absolute inset-0 bg-black/40 backdrop-blur-sm"
         onClick={onClose}
@@ -85,6 +96,7 @@ export default function AboutSystemModal({ isOpen, onClose, scopeLabel }: AboutS
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
