@@ -25,6 +25,13 @@ const DEFAULT_VALUES: CreateTenantFormValues = {
   adminPassword: '',
   invoicePrefix: '',
   customDomain: '',
+  planTier: 'Standard',
+  trialEndsAt: '',
+  maxOrdersPerMonth: '',
+  maxStaffUsers: '',
+  quotaHardStopEnabled: false,
+  quotaGracePercent: '0',
+  trialGraceDays: '3',
   paymentMode: 'PlatformManaged',
   primaryColor: '#0F172A',
   secondaryColor: '#4F46E5',
@@ -48,6 +55,7 @@ export default function CreateTenantModal({ isOpen, onClose, onCreated }: Create
   });
 
   const reuseExistingAdminUser = watch('reuseExistingAdminUser');
+  const planTier = watch('planTier');
 
   if (!isOpen) return null;
 
@@ -62,6 +70,15 @@ export default function CreateTenantModal({ isOpen, onClose, onCreated }: Create
         adminPassword: values.reuseExistingAdminUser ? undefined : values.adminPassword.trim(),
         invoicePrefix: values.invoicePrefix.trim() || undefined,
         customDomain: values.customDomain.trim() || undefined,
+        planTier: values.planTier.trim() || 'Standard',
+        trialEndsAt: values.trialEndsAt
+          ? new Date(`${values.trialEndsAt}T23:59:59+05:30`).toISOString()
+          : undefined,
+        maxOrdersPerMonth: values.maxOrdersPerMonth.trim() ? Number(values.maxOrdersPerMonth) : undefined,
+        maxStaffUsers: values.maxStaffUsers.trim() ? Number(values.maxStaffUsers) : undefined,
+        quotaHardStopEnabled: values.quotaHardStopEnabled,
+        quotaGracePercent: Number(values.quotaGracePercent),
+        trialGraceDays: Number(values.trialGraceDays),
         paymentMode: values.paymentMode,
         primaryColor: values.primaryColor,
         secondaryColor: values.secondaryColor,
@@ -181,6 +198,76 @@ export default function CreateTenantModal({ isOpen, onClose, onCreated }: Create
                 <option value="PlatformManaged">Platform Managed</option>
                 <option value="TenantOwnGateway">Tenant Own Gateway</option>
               </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <label className="text-sm font-medium text-gray-700">Plan Tier</label>
+              <select
+                {...register('planTier')}
+                className="flex h-10 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="Standard">Standard</option>
+                <option value="Trial">Trial (starts in Trial status)</option>
+                <option value="Pro">Pro</option>
+                <option value="Enterprise">Enterprise</option>
+              </select>
+            </div>
+            {planTier === 'Trial' && (
+              <Input
+                label="Trial Ends At (blank = +14 days IST)"
+                type="date"
+                error={errors.trialEndsAt?.message}
+                {...register('trialEndsAt')}
+              />
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input
+              label="Max Orders / Month (blank = unlimited)"
+              type="number"
+              min={1}
+              error={errors.maxOrdersPerMonth?.message}
+              {...register('maxOrdersPerMonth')}
+            />
+            <Input
+              label="Max Staff Users (blank = unlimited)"
+              type="number"
+              min={1}
+              error={errors.maxStaffUsers?.message}
+              {...register('maxStaffUsers')}
+            />
+          </div>
+
+          <div className="rounded-xl border border-gray-200 bg-gray-50/70 p-3.5 space-y-3">
+            <label className="flex items-start gap-2 text-xs font-semibold text-gray-800 cursor-pointer">
+              <input type="checkbox" {...register('quotaHardStopEnabled')} className="h-4 w-4 mt-0.5 rounded" />
+              <span>
+                Hard-block orders past monthly quota
+                <span className="block font-normal text-gray-500">
+                  Off by default (soft warning) so seasonal school-kit rushes are never blocked unexpectedly.
+                </span>
+              </span>
+            </label>
+            <div className="grid grid-cols-2 gap-3">
+              <Input
+                label="Quota Grace % (0–100)"
+                type="number"
+                min={0}
+                max={100}
+                error={errors.quotaGracePercent?.message}
+                {...register('quotaGracePercent')}
+              />
+              <Input
+                label="Trial Grace Days (0–30)"
+                type="number"
+                min={0}
+                max={30}
+                error={errors.trialGraceDays?.message}
+                {...register('trialGraceDays')}
+              />
             </div>
           </div>
 

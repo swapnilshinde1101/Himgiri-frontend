@@ -58,6 +58,13 @@ describe('tenantSchemas', () => {
       adminPassword: 'short',
       invoicePrefix: 'DM',
       customDomain: '',
+      planTier: 'Standard',
+      trialEndsAt: '',
+      maxOrdersPerMonth: '',
+      maxStaffUsers: '',
+      quotaHardStopEnabled: false,
+      quotaGracePercent: '0',
+      trialGraceDays: '3',
       paymentMode: 'PlatformManaged' as const,
       primaryColor: '#0F172A',
       secondaryColor: '#4F46E5',
@@ -77,6 +84,13 @@ describe('tenantSchemas', () => {
       adminPassword: 'StrongPassword1!',
       invoicePrefix: '',
       customDomain: '',
+      planTier: 'Trial',
+      trialEndsAt: '',
+      maxOrdersPerMonth: '100',
+      maxStaffUsers: '5',
+      quotaHardStopEnabled: false,
+      quotaGracePercent: '10',
+      trialGraceDays: '3',
       paymentMode: 'PlatformManaged' as const,
       primaryColor: '#0F172A',
       secondaryColor: '#4F46E5',
@@ -88,18 +102,25 @@ describe('tenantSchemas', () => {
     expect(createTenantSchema.safeParse({ ...base, slug: 'valid-slug-1' }).success).toBe(true);
   });
 
-  it('validates positive integer quotas in updateTenantSchema', () => {
+  it('validates positive integer quotas and grace bounds in updateTenantSchema', () => {
     const base = {
       name: 'Demo School',
       customDomain: '',
       planTier: 'Pro',
       trialEndsAt: '',
+      quotaHardStopEnabled: true,
+      quotaGracePercent: '10',
+      trialGraceDays: '3',
+      reason: 'School rush buffer',
     };
 
     expect(updateTenantSchema.safeParse({ ...base, maxOrdersPerMonth: '', maxStaffUsers: '' }).success).toBe(true);
     expect(updateTenantSchema.safeParse({ ...base, maxOrdersPerMonth: '0', maxStaffUsers: '5' }).success).toBe(false);
     expect(updateTenantSchema.safeParse({ ...base, maxOrdersPerMonth: '2.5', maxStaffUsers: '5' }).success).toBe(false);
     expect(updateTenantSchema.safeParse({ ...base, maxOrdersPerMonth: '100', maxStaffUsers: '10' }).success).toBe(true);
+    expect(updateTenantSchema.safeParse({ ...base, maxOrdersPerMonth: '100', maxStaffUsers: '10', quotaGracePercent: '101' }).success).toBe(false);
+    expect(updateTenantSchema.safeParse({ ...base, maxOrdersPerMonth: '100', maxStaffUsers: '10', trialGraceDays: '31' }).success).toBe(false);
+    expect(updateTenantSchema.safeParse({ ...base, maxOrdersPerMonth: '100', maxStaffUsers: '10', quotaGracePercent: '-1' }).success).toBe(false);
   });
 
   it('rejects invalid payment and WhatsApp URLs', () => {

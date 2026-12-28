@@ -117,6 +117,109 @@ export interface PlatformTenantSummary {
   staffCount: number;
   orderCount: number;
   createdAt: string;
+  ordersThisMonth?: number;
+  isTrialExpired?: boolean;
+  quotaHardStopEnabled?: boolean;
+  quotaGracePercent?: number;
+  trialGraceDays?: number;
+  isInTrialGracePeriod?: boolean;
+  isInOrderGracePeriod?: boolean;
+  isOrderQuotaExceeded?: boolean;
+}
+
+export interface TenantSubscriptionAuditLog {
+  id: string;
+  organizationId: string;
+  actorUserId?: string | null;
+  actorEmail?: string | null;
+  action: string;
+  fieldName: string;
+  oldValue?: string | null;
+  newValue?: string | null;
+  reason?: string | null;
+  createdAt: string;
+}
+
+export interface TenantUsage {
+  planTier: string;
+  status: OrganizationStatus;
+  trialEndsAt?: string | null;
+  isTrialExpired: boolean;
+  trialDaysRemaining?: number | null;
+  ordersThisMonth: number;
+  maxOrdersPerMonth?: number | null;
+  activeStaffCount: number;
+  maxStaffUsers?: number | null;
+  quotaHardStopEnabled?: boolean;
+  quotaGracePercent?: number;
+  trialGraceDays?: number;
+  trialGraceEndsAt?: string | null;
+  isInTrialGracePeriod?: boolean;
+  isTrialHardBlocked?: boolean;
+  effectiveOrderLimit?: number | null;
+  isInOrderGracePeriod?: boolean;
+  isOrderQuotaExceeded?: boolean;
+  isOrderHardBlocked?: boolean;
+}
+
+export interface PlatformTrialAlert {
+  id: string;
+  name: string;
+  slug: string;
+  planTier: string;
+  trialEndsAt: string;
+  daysRemaining: number;
+  isExpired: boolean;
+}
+
+export interface PlatformQuotaAlert {
+  id: string;
+  name: string;
+  slug: string;
+  planTier: string;
+  ordersThisMonth: number;
+  maxOrdersPerMonth?: number | null;
+  orderUsagePercent?: number | null;
+  activeStaffCount: number;
+  maxStaffUsers?: number | null;
+  staffUsagePercent?: number | null;
+}
+
+export interface PlatformTopTenant {
+  id: string;
+  name: string;
+  slug: string;
+  status: OrganizationStatus;
+  planTier: string;
+  ordersThisMonth: number;
+  gmvThisMonth: number;
+  activeStaffCount: number;
+}
+
+export interface PlatformRecentTenant {
+  id: string;
+  name: string;
+  slug: string;
+  status: OrganizationStatus;
+  planTier: string;
+  createdAt: string;
+}
+
+export interface PlatformDashboard {
+  totalOrganizations: number;
+  activeOrganizations: number;
+  trialOrganizations: number;
+  suspendedOrganizations: number;
+  expiredTrialOrganizations: number;
+  totalActiveStaff: number;
+  ordersThisMonth: number;
+  ordersLastMonth: number;
+  gmvThisMonth: number;
+  gmvLastMonth: number;
+  expiringTrials: PlatformTrialAlert[];
+  nearQuotaTenants: PlatformQuotaAlert[];
+  topTenantsThisMonth: PlatformTopTenant[];
+  recentOrganizations: PlatformRecentTenant[];
 }
 
 export interface PlatformTenantDetail extends PlatformTenantSummary {
@@ -140,6 +243,12 @@ export interface CreateTenantRequest {
   secondaryColor?: string;
   accentColor?: string;
   paymentMode?: PaymentMode;
+  maxOrdersPerMonth?: number | null;
+  maxStaffUsers?: number | null;
+  trialEndsAt?: string | null;
+  quotaHardStopEnabled?: boolean;
+  quotaGracePercent?: number;
+  trialGraceDays?: number;
   reuseExistingAdminUser?: boolean;
 }
 
@@ -150,6 +259,10 @@ export interface UpdateTenantRequest {
   trialEndsAt?: string | null;
   maxOrdersPerMonth?: number | null;
   maxStaffUsers?: number | null;
+  quotaHardStopEnabled?: boolean;
+  quotaGracePercent?: number;
+  trialGraceDays?: number;
+  reason?: string | null;
 }
 
 // ── Auth ──

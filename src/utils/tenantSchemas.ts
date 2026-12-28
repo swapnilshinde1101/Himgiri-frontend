@@ -39,6 +39,17 @@ const optionalPositiveIntString = z
     'Must be a positive whole number'
   );
 
+function intStringInRange(min: number, max: number) {
+  return z
+    .string()
+    .trim()
+    .refine((val) => {
+      if (!val) return false;
+      const n = Number(val);
+      return Number.isInteger(n) && n >= min && n <= max;
+    }, `Must be a whole number between ${min} and ${max}`);
+}
+
 export const brandingSettingsSchema = z.object({
   storefrontTitle: z.string().trim().min(1, 'Storefront title is required').max(150, 'Max 150 characters'),
   supportEmail: optionalEmail,
@@ -92,6 +103,13 @@ export const createTenantSchema = z
     adminPassword: z.string(),
     invoicePrefix: z.string().trim().max(20, 'Max 20 characters'),
     customDomain: z.string().trim().max(255, 'Max 255 characters'),
+    planTier: z.string().trim().min(1, 'Plan tier is required').max(50, 'Max 50 characters'),
+    trialEndsAt: z.string(),
+    maxOrdersPerMonth: optionalPositiveIntString,
+    maxStaffUsers: optionalPositiveIntString,
+    quotaHardStopEnabled: z.boolean(),
+    quotaGracePercent: intStringInRange(0, 100),
+    trialGraceDays: intStringInRange(0, 30),
     paymentMode: z.enum(['PlatformManaged', 'TenantOwnGateway']),
     primaryColor: z.string().regex(HEX_COLOR_RE, 'Use a 6-digit hex color'),
     secondaryColor: z.string().regex(HEX_COLOR_RE, 'Use a 6-digit hex color'),
@@ -116,6 +134,10 @@ export const updateTenantSchema = z.object({
   trialEndsAt: z.string(),
   maxOrdersPerMonth: optionalPositiveIntString,
   maxStaffUsers: optionalPositiveIntString,
+  quotaHardStopEnabled: z.boolean(),
+  quotaGracePercent: intStringInRange(0, 100),
+  trialGraceDays: intStringInRange(0, 30),
+  reason: z.string().trim().max(500, 'Max 500 characters'),
 });
 
 export type UpdateTenantFormValues = z.infer<typeof updateTenantSchema>;

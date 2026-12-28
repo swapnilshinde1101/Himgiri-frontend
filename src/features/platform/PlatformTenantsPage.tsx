@@ -13,6 +13,7 @@ import {
   Users,
   ShoppingCart,
   Settings,
+  ArrowLeft,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { tenantService } from '../../services/tenantService';
@@ -21,6 +22,7 @@ import type { OrganizationStatus, PlatformTenantSummary } from '../../types';
 import Button from '../../components/shared/Button';
 import LoadingSpinner from '../../components/shared/LoadingSpinner';
 import ActionModal from '../../components/shared/ActionModal';
+import QuotaUsageBar from '../../components/shared/QuotaUsageBar';
 import CreateTenantModal from './CreateTenantModal';
 
 const STATUS_BADGE: Record<OrganizationStatus, string> = {
@@ -50,6 +52,7 @@ export default function PlatformTenantsPage() {
     onSuccess: () => {
       toast.success('Organization status updated');
       qc.invalidateQueries({ queryKey: ['platform-tenants'] });
+      qc.invalidateQueries({ queryKey: ['platform-dashboard'] });
     },
   });
 
@@ -85,6 +88,14 @@ export default function PlatformTenantsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
+          <button
+            type="button"
+            onClick={() => navigate('/platform/dashboard')}
+            className="inline-flex items-center gap-1 text-xs font-bold text-gray-500 hover:text-gray-800 mb-1"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Platform Overview
+          </button>
           <h1 className="text-3xl font-black text-gray-900 tracking-tight flex items-center gap-3">
             <Building2 className="h-8 w-8 text-indigo-600" />
             Organizations
@@ -116,26 +127,59 @@ export default function PlatformTenantsPage() {
                 </div>
               </div>
 
-              <span
-                className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
-                  STATUS_BADGE[tenant.status] || STATUS_BADGE.Active
-                }`}
-              >
-                {tenant.status}
-              </span>
+              <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                {tenant.isInTrialGracePeriod ? (
+                  <span className="text-xs font-bold px-2.5 py-1 rounded-full border bg-amber-50 text-amber-800 border-amber-200">
+                    Trial Grace
+                  </span>
+                ) : tenant.isTrialExpired ? (
+                  <span className="text-xs font-bold px-2.5 py-1 rounded-full border bg-red-50 text-red-700 border-red-200">
+                    Trial Expired
+                  </span>
+                ) : null}
+                {tenant.isInOrderGracePeriod ? (
+                  <span className="text-xs font-bold px-2.5 py-1 rounded-full border bg-amber-50 text-amber-800 border-amber-200">
+                    Order Grace
+                  </span>
+                ) : tenant.isOrderQuotaExceeded ? (
+                  <span className="text-xs font-bold px-2.5 py-1 rounded-full border bg-red-50 text-red-700 border-red-200">
+                    {tenant.quotaHardStopEnabled ? 'Quota Blocked' : 'Soft Limit'}
+                  </span>
+                ) : null}
+                <span
+                  className={`text-xs font-bold px-2.5 py-1 rounded-full border ${
+                    STATUS_BADGE[tenant.status] || STATUS_BADGE.Active
+                  }`}
+                >
+                  {tenant.status}
+                </span>
+              </div>
             </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="flex items-center gap-2 bg-gray-50 rounded-xl px-3 py-2">
                 <Users className="h-4 w-4 text-gray-400" />
                 <span className="font-bold text-gray-700">{tenant.staffCount}</span>
-                <span className="text-gray-500">Staff</span>
+                <span className="text-gray-500">Active Staff</span>
               </div>
               <div className="flex items-center gap-2 bg-gray-50 rounded-xl px-3 py-2">
                 <ShoppingCart className="h-4 w-4 text-gray-400" />
                 <span className="font-bold text-gray-700">{tenant.orderCount}</span>
-                <span className="text-gray-500">Orders</span>
+                <span className="text-gray-500">Total Orders</span>
               </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <QuotaUsageBar
+                label="Orders this month"
+                current={tenant.ordersThisMonth ?? 0}
+                max={tenant.maxOrdersPerMonth}
+              />
+              <QuotaUsageBar
+                label="Staff seats"
+                current={tenant.staffCount}
+                max={tenant.maxStaffUsers}
+              />
             </div>
 
             {tenant.customDomain && (
@@ -188,23 +232,26 @@ export default function PlatformTenantsPage() {
                 Details
               </button>
 
-              {tenant.status === 'Suspended' ? (
-                <button
-                  onClick={() => setPendingStatusChange({ tenant, nextStatus: 'Active' })}
-                  className="ml-auto inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 rounded-xl transition-colors"
-                >
-                  <PlayCircle className="h-3.5 w-3.5" />
-                  Activate
-                </button>
-              ) : (
-                <button
-                  onClick={() => setPendingStatusChange({ tenant, nextStatus: 'Suspended' })}
-                  className="ml-auto inline-flex items-center gap-1.5 text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-xl transition-colors"
-                >
-                  <PauseCircle className="h-3.5 w-3.5" />
-                  Suspend
-                </button>
-              )}
+              <div className="flex flex-wrap items-center gap-2 ml-auto">
+                {(tenant.status === 'Trial' || tenant.status === 'Suspended') && (
+                  <button
+                    onClick={() => setPendingStatusChange({ tenant, nextStatus: 'Active' })}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-2 rounded-xl transition-colors"
+                  >
+                    <PlayCircle className="h-3.5 w-3.5" />
+                    {tenant.status === 'Trial' ? 'Activate Plan' : 'Activate'}
+                  </button>
+                )}
+                {tenant.status !== 'Suspended' && (
+                  <button
+                    onClick={() => setPendingStatusChange({ tenant, nextStatus: 'Suspended' })}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 px-3 py-2 rounded-xl transition-colors"
+                  >
+                    <PauseCircle className="h-3.5 w-3.5" />
+                    Suspend
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         ))}
@@ -216,6 +263,7 @@ export default function PlatformTenantsPage() {
         onCreated={() => {
           setIsCreateOpen(false);
           qc.invalidateQueries({ queryKey: ['platform-tenants'] });
+          qc.invalidateQueries({ queryKey: ['platform-dashboard'] });
         }}
       />
 

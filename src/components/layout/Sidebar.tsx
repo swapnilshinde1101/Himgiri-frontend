@@ -83,6 +83,13 @@ export default function Sidebar({ isOpen, onClose, isCollapsed }: SidebarProps) 
     ...(user?.isPlatformSuperAdmin
       ? [
           {
+            label: 'Platform',
+            path: '/platform/dashboard',
+            icon: LayoutDashboard,
+            roles: ['SuperAdmin'],
+            permissions: [],
+          },
+          {
             label: 'Organizations',
             path: '/platform/tenants',
             icon: Building2,
