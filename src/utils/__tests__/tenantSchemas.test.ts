@@ -4,6 +4,7 @@ import {
   changePasswordSchema,
   createTenantSchema,
   paymentSettingsSchema,
+  platformSettingsSchema,
   updateTenantSchema,
   whatsappSettingsSchema,
 } from '../tenantSchemas';
@@ -179,6 +180,44 @@ describe('tenantSchemas', () => {
         currentPassword: 'OldPassword1!',
         newPassword: 'NewPassword1!',
         confirmPassword: 'NewPassword1!',
+      }).success
+    ).toBe(true);
+  });
+
+  it('validates platformSettingsSchema (required appName, safe URLs, valid emails)', () => {
+    expect(
+      platformSettingsSchema.safeParse({
+        appName: '',
+        tagline: '',
+        logoUrl: '',
+        faviconUrl: '',
+        supportEmail: '',
+        poweredByText: '',
+        alertEmail: '',
+      }).success
+    ).toBe(false);
+
+    expect(
+      platformSettingsSchema.safeParse({
+        appName: 'KitFlow',
+        tagline: 'School Kit Distribution Platform',
+        logoUrl: 'javascript:alert(1)',
+        faviconUrl: '',
+        supportEmail: 'bad-email',
+        poweredByText: 'KitFlow',
+        alertEmail: '',
+      }).success
+    ).toBe(false);
+
+    expect(
+      platformSettingsSchema.safeParse({
+        appName: 'MyNewBrand',
+        tagline: 'Custom Tagline',
+        logoUrl: 'https://cdn.example.com/logo.png',
+        faviconUrl: 'https://cdn.example.com/favicon.png',
+        supportEmail: 'support@example.com',
+        poweredByText: 'MyNewBrand',
+        alertEmail: 'ops@example.com',
       }).success
     ).toBe(true);
   });

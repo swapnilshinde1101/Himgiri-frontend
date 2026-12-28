@@ -265,6 +265,30 @@ export interface UpdateTenantRequest {
   reason?: string | null;
 }
 
+export interface PublicPlatformBranding {
+  appName: string;
+  tagline?: string | null;
+  logoUrl?: string | null;
+  faviconUrl?: string | null;
+  supportEmail?: string | null;
+  poweredByText?: string | null;
+}
+
+export interface PlatformSettings extends PublicPlatformBranding {
+  alertEmail?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface UpdatePlatformSettingsRequest {
+  appName: string;
+  tagline?: string | null;
+  logoUrl?: string | null;
+  faviconUrl?: string | null;
+  supportEmail?: string | null;
+  poweredByText?: string | null;
+  alertEmail?: string | null;
+}
+
 // ── Auth ──
 export interface LoginRequest {
   email: string;

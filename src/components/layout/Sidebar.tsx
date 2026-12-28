@@ -1,16 +1,19 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
-import { 
-  LayoutDashboard, 
-  Package, 
-  Receipt, 
+import { NavLink, useLocation } from 'react-router-dom';
+import {
+  LayoutDashboard,
+  Package,
+  Receipt,
   BarChart3,
   X,
   Settings,
   Info as InfoIcon,
-  Building2
+  Building2,
+  Sparkles,
 } from 'lucide-react';
 import { useAuthStore } from '../../store/authStore';
+import { usePlatformBranding } from '../../hooks/usePlatformBranding';
+import PlatformLogo from '../shared/PlatformLogo';
 import { clsx } from 'clsx';
 import { Menu, Transition } from '@headlessui/react';
 import { useQuery } from '@tanstack/react-query';
@@ -26,13 +29,17 @@ interface SidebarProps {
 
 export default function Sidebar({ isOpen, onClose, isCollapsed }: SidebarProps) {
   const user = useAuthStore((s) => s.user);
+  const { pathname } = useLocation();
+  const { appName, branding } = usePlatformBranding();
+  const isPlatformRoute = pathname.startsWith('/platform');
+  const sidebarTitle = isPlatformRoute ? appName : (user?.activeOrganizationName || appName);
   const { canAny } = usePermission();
 
   const { data: lowStockData } = useQuery({
     queryKey: ['lowStockCount'],
     queryFn: () => inventoryService.getLowStock(),
     refetchInterval: 30000,
-    enabled: !!user,
+    enabled: !!user && !isPlatformRoute,
   });
   const lowStockCount = lowStockData?.data?.length || 0;
 
@@ -40,11 +47,11 @@ export default function Sidebar({ isOpen, onClose, isCollapsed }: SidebarProps) 
     queryKey: ['dashboardStats'],
     queryFn: () => inventoryService.getDashboardStats(),
     refetchInterval: 30000,
-    enabled: !!user,
+    enabled: !!user && !isPlatformRoute,
   });
   const pendingOrdersCount = statsData?.data?.pendingOrders || 0;
 
-  const menuItems = [
+  const tenantMenuItems = [
     { 
       label: 'Dashboard', 
       path: '/admin/dashboard', 
@@ -80,27 +87,35 @@ export default function Sidebar({ isOpen, onClose, isCollapsed }: SidebarProps) 
       roles: ['SuperAdmin'],
       permissions: ['settings:view', 'settings:manage', 'staff:manage']
     },
-    ...(user?.isPlatformSuperAdmin
-      ? [
-          {
-            label: 'Platform',
-            path: '/platform/dashboard',
-            icon: LayoutDashboard,
-            roles: ['SuperAdmin'],
-            permissions: [],
-          },
-          {
-            label: 'Organizations',
-            path: '/platform/tenants',
-            icon: Building2,
-            roles: ['SuperAdmin'],
-            permissions: [],
-          },
-        ]
-      : []),
   ];
 
-  const filteredMenu = menuItems.filter(item => {
+  const platformMenuItems = [
+    {
+      label: 'Platform Overview',
+      path: '/platform/dashboard',
+      icon: LayoutDashboard,
+      roles: ['SuperAdmin'],
+      permissions: [],
+    },
+    {
+      label: 'Organizations',
+      path: '/platform/tenants',
+      icon: Building2,
+      roles: ['SuperAdmin'],
+      permissions: [],
+    },
+    {
+      label: 'Platform Settings',
+      path: '/platform/settings',
+      icon: Sparkles,
+      roles: ['SuperAdmin'],
+      permissions: [],
+    },
+  ];
+
+  const filteredMenu = isPlatformRoute
+    ? (user?.isPlatformSuperAdmin ? platformMenuItems : [])
+    : tenantMenuItems.filter(item => {
     if (!user) return false;
     
     // 1. Permission-based grant (handles custom user overrides seamlessly)
@@ -139,17 +154,15 @@ export default function Sidebar({ isOpen, onClose, isCollapsed }: SidebarProps) 
           {/* Logo Section */}
           <div className="h-16 flex items-center justify-between px-6 border-b border-gray-50 bg-himgiri-primary flex-shrink-0">
             <div className="flex items-center gap-3 text-white overflow-hidden">
-              <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center font-bold italic flex-shrink-0">
-                {(user?.activeOrganizationName || 'AD')
-                  .split(/\s+/)
-                  .filter(Boolean)
-                  .slice(0, 2)
-                  .map((w) => w.charAt(0).toUpperCase())
-                  .join('')}
-              </div>
+              <PlatformLogo
+                name={sidebarTitle}
+                logoUrl={isPlatformRoute ? branding.logoUrl : null}
+                imageClassName="w-8 h-8 rounded-lg bg-white/90 object-contain p-0.5 flex-shrink-0"
+                fallbackClassName="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center font-bold italic flex-shrink-0"
+              />
               {!isCollapsed && (
                 <span className="font-bold text-base tracking-tight whitespace-nowrap truncate animate-in fade-in duration-500">
-                  {user?.activeOrganizationName || 'Admin Portal'}
+                  {sidebarTitle}
                 </span>
               )}
             </div>
@@ -230,7 +243,9 @@ export default function Sidebar({ isOpen, onClose, isCollapsed }: SidebarProps) 
                 {!isCollapsed && (
                     <div className="overflow-hidden animate-in fade-in duration-500">
                       <p className="text-sm font-bold text-gray-900 truncate">{user?.name}</p>
-                      <p className="text-[10px] uppercase tracking-widest text-himgiri-secondary-dark/50 font-black">{user?.role}</p>
+                      <p className="text-[10px] uppercase tracking-widest text-himgiri-secondary-dark/50 font-black">
+                        {isPlatformRoute ? 'Platform Admin' : user?.role}
+                      </p>
                     </div>
                 )}
               </div>

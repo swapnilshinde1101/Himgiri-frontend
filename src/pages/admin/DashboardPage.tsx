@@ -6,10 +6,12 @@ import { clsx } from 'clsx';
 import { inventoryService } from '../../services/inventoryService';
 import { tenantService } from '../../services/tenantService';
 import { useAuthStore } from '../../store/authStore';
+import { usePlatformBranding } from '../../hooks/usePlatformBranding';
 import QuotaUsageBar from '../../components/shared/QuotaUsageBar';
 
 export default function DashboardPage() {
-  const activeOrgName = useAuthStore((s) => s.user?.activeOrganizationName) || 'School Kit Portal';
+  const { appName } = usePlatformBranding();
+  const activeOrgName = useAuthStore((s) => s.user?.activeOrganizationName) || appName;
   const { data: statsResponse } = useQuery({
     queryKey: ['dashboard-stats'],
     queryFn: () => inventoryService.getDashboardStats(),

@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useForm } from 'react-hook-form';
+import { Helmet } from 'react-helmet-async';
 import toast from 'react-hot-toast';
 import { Eye, EyeOff } from 'lucide-react';
 import { clsx } from 'clsx';
 import { authService } from '../../services/authService';
 import { useAuthStore } from '../../store/authStore';
+import { usePlatformBranding } from '../../hooks/usePlatformBranding';
+import PlatformLogo from '../../components/shared/PlatformLogo';
 import type { LoginRequest } from '../../types';
 import Input from '../../components/shared/forms/Input';
 import Button from '../../components/shared/Button';
@@ -13,6 +16,7 @@ import Button from '../../components/shared/Button';
 export default function AdminLoginPage() {
   const navigate = useNavigate();
   const setUser = useAuthStore((s) => s.setUser);
+  const { appName, branding } = usePlatformBranding();
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -28,7 +32,7 @@ export default function AdminLoginPage() {
       const user = await authService.login(data);
       setUser(user);
       toast.success(`Welcome, ${user.name}`);
-      navigate('/admin/dashboard');
+      navigate(user.isPlatformSuperAdmin ? '/platform/dashboard' : '/admin/dashboard');
     } catch (err: any) {
       toast.error(err?.response?.data?.message ?? 'Invalid email or password.');
     } finally {
@@ -38,14 +42,23 @@ export default function AdminLoginPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center px-4">
+      <Helmet>
+        <title>{`${appName} — Sign In`}</title>
+        {branding.faviconUrl && <link rel="icon" href={branding.faviconUrl} />}
+      </Helmet>
       <div className="bg-white shadow-xl rounded-2xl p-8 w-full max-w-md border border-gray-100">
         {/* Header */}
         <div className="mb-8 text-center">
-          <div className="inline-flex items-center justify-center h-16 w-16 rounded-2xl bg-blue-600 text-white mb-4 shadow-lg shadow-blue-200">
-            <span className="text-2xl font-bold italic">SK</span>
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900">School Kit Portal</h1>
-          <p className="text-sm text-gray-500 mt-1 uppercase tracking-wider font-semibold">Admin Portal</p>
+          <PlatformLogo
+            name={appName}
+            logoUrl={branding.logoUrl}
+            imageClassName="mx-auto h-16 w-16 rounded-2xl object-contain bg-gray-50 border border-gray-100 p-1.5 mb-4 shadow-sm"
+            fallbackClassName="inline-flex items-center justify-center h-16 w-16 rounded-2xl bg-blue-600 text-white mb-4 shadow-lg shadow-blue-200 text-2xl font-bold italic"
+          />
+          <h1 className="text-2xl font-bold text-gray-900">{appName}</h1>
+          <p className="text-sm text-gray-500 mt-1 uppercase tracking-wider font-semibold">
+            {branding.tagline || 'Admin Portal'}
+          </p>
         </div>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">

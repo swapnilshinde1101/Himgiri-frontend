@@ -169,3 +169,15 @@ export const changePasswordSchema = z
   });
 
 export type ChangePasswordFormValues = z.infer<typeof changePasswordSchema>;
+
+export const platformSettingsSchema = z.object({
+  appName: z.string().trim().min(1, 'Application name is required').max(100, 'Max 100 characters'),
+  tagline: z.string().trim().max(200, 'Max 200 characters'),
+  logoUrl: optionalHttpUrl(500, 'Logo URL'),
+  faviconUrl: optionalHttpUrl(500, 'Favicon URL'),
+  supportEmail: optionalEmail,
+  poweredByText: z.string().trim().max(100, 'Max 100 characters'),
+  alertEmail: optionalEmail,
+});
+
+export type PlatformSettingsFormValues = z.infer<typeof platformSettingsSchema>;
