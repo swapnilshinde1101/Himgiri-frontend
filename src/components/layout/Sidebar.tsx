@@ -7,7 +7,6 @@ import {
   BarChart3,
   X,
   Settings,
-  Info as InfoIcon,
   Building2,
   Sparkles,
 } from 'lucide-react';
@@ -15,7 +14,6 @@ import { useAuthStore } from '../../store/authStore';
 import { usePlatformBranding } from '../../hooks/usePlatformBranding';
 import PlatformLogo from '../shared/PlatformLogo';
 import { clsx } from 'clsx';
-import { Menu, Transition } from '@headlessui/react';
 import { useQuery } from '@tanstack/react-query';
 import { inventoryService } from '../../services/inventoryService';
 
@@ -249,38 +247,6 @@ export default function Sidebar({ isOpen, onClose, isCollapsed }: SidebarProps) 
                     </div>
                 )}
               </div>
-
-              {!isCollapsed && (
-                <Menu as="div" className="relative">
-                  <Menu.Button className="p-2 text-himgiri-secondary hover:text-himgiri-primary hover:bg-himgiri-secondary-light rounded-lg transition-all">
-                    <Settings className="h-5 w-5" />
-                  </Menu.Button>
-                  <Transition
-                    enter="transition duration-100 ease-out"
-                    enterFrom="transform scale-95 opacity-0"
-                    enterTo="transform scale-100 opacity-100"
-                    leave="transition duration-75 ease-out"
-                    leaveFrom="transform scale-100 opacity-100"
-                    leaveTo="transform scale-95 opacity-0"
-                  >
-                    <Menu.Items className="absolute bottom-full right-0 mb-2 w-48 bg-white rounded-2xl shadow-2xl border border-gray-100 py-2 focus:outline-none z-[60]">
-                      <Menu.Item>
-                        {({ active }) => (
-                          <button
-                            className={clsx(
-                              "flex w-full items-center px-4 py-2.5 text-sm font-medium transition-colors",
-                              active ? "bg-himgiri-primary-light text-himgiri-primary" : "text-gray-700"
-                            )}
-                          >
-                            <InfoIcon className="mr-3 h-4 w-4" />
-                            About System
-                          </button>
-                        )}
-                      </Menu.Item>
-                    </Menu.Items>
-                  </Transition>
-                </Menu>
-              )}
             </div>
           </div>
         </div>

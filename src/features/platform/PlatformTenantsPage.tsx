@@ -40,6 +40,7 @@ export default function PlatformTenantsPage() {
     tenant: PlatformTenantSummary;
     nextStatus: OrganizationStatus;
   } | null>(null);
+  const [statusReason, setStatusReason] = useState('');
 
   const { data: tenants = [], isLoading } = useQuery({
     queryKey: ['platform-tenants'],
@@ -47,8 +48,8 @@ export default function PlatformTenantsPage() {
   });
 
   const statusMutation = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: OrganizationStatus }) =>
-      tenantService.platform.updateStatus(id, status, true),
+    mutationFn: ({ id, status, reason }: { id: string; status: OrganizationStatus; reason?: string }) =>
+      tenantService.platform.updateStatus(id, status, true, reason),
     onSuccess: () => {
       toast.success('Organization status updated');
       qc.invalidateQueries({ queryKey: ['platform-tenants'] });
@@ -269,15 +270,27 @@ export default function PlatformTenantsPage() {
 
       <ActionModal
         isOpen={!!pendingStatusChange}
-        onClose={() => setPendingStatusChange(null)}
+        onClose={() => {
+          setPendingStatusChange(null);
+          setStatusReason('');
+        }}
         onConfirm={() => {
           if (!pendingStatusChange) return;
           statusMutation.mutate({
             id: pendingStatusChange.tenant.id,
             status: pendingStatusChange.nextStatus,
+            reason: statusReason.trim() || undefined,
           });
           setPendingStatusChange(null);
+          setStatusReason('');
         }}
+        reason={statusReason}
+        onReasonChange={setStatusReason}
+        reasonPlaceholder={
+          pendingStatusChange?.nextStatus === 'Suspended'
+            ? 'e.g. Pending invoice / policy hold'
+            : 'e.g. Payment received / trial converted'
+        }
         variant={pendingStatusChange?.nextStatus === 'Suspended' ? 'warning' : 'success'}
         title={
           pendingStatusChange?.nextStatus === 'Suspended'

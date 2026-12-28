@@ -20,6 +20,10 @@ interface ActionModalProps {
   message: string;
   confirmText?: string;
   isLoading?: boolean;
+  reason?: string;
+  onReasonChange?: (value: string) => void;
+  reasonLabel?: string;
+  reasonPlaceholder?: string;
 }
 
 export default function ActionModal({
@@ -30,7 +34,11 @@ export default function ActionModal({
   title,
   message,
   confirmText,
-  isLoading
+  isLoading,
+  reason,
+  onReasonChange,
+  reasonLabel = 'Reason (optional)',
+  reasonPlaceholder = 'Add context for audit log...'
 }: ActionModalProps) {
   if (!isOpen) return null;
 
@@ -90,6 +98,22 @@ export default function ActionModal({
           
           <h3 className="text-2xl font-bold text-gray-900 mb-3">{title}</h3>
           <p className="text-himgiri-secondary-dark/70 text-sm leading-relaxed">{message}</p>
+
+          {onReasonChange && (
+            <div className="mt-5 text-left">
+              <label className="block text-xs font-bold uppercase tracking-wider text-gray-500 mb-1.5">
+                {reasonLabel}
+              </label>
+              <input
+                type="text"
+                maxLength={500}
+                value={reason ?? ''}
+                onChange={(e) => onReasonChange(e.target.value)}
+                placeholder={reasonPlaceholder}
+                className="w-full rounded-xl border border-gray-200 px-3.5 py-2.5 text-sm text-gray-800 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          )}
         </div>
         
         <div className="bg-gray-50/80 px-8 py-6 flex flex-col sm:flex-row gap-3">

@@ -47,6 +47,7 @@ export default function TenantDetailPage() {
   const qc = useQueryClient();
   const switchSession = useAuthStore((s) => s.switchSession);
   const [pendingStatus, setPendingStatus] = useState<OrganizationStatus | null>(null);
+  const [statusReason, setStatusReason] = useState('');
 
   const { data: tenant, isLoading } = useQuery({
     queryKey: ['platform-tenant', id],
@@ -133,8 +134,9 @@ export default function TenantDetailPage() {
   });
 
   const statusMutation = useMutation({
-    mutationFn: (status: OrganizationStatus) => tenantService.platform.updateStatus(id!, status, true),
-    onSuccess: (_res, status) => {
+    mutationFn: ({ status, reason }: { status: OrganizationStatus; reason?: string }) =>
+      tenantService.platform.updateStatus(id!, status, true, reason),
+    onSuccess: (_res, { status }) => {
       toast.success(`Organization status updated to ${status}`);
       qc.invalidateQueries({ queryKey: ['platform-tenant', id] });
       qc.invalidateQueries({ queryKey: ['platform-tenant-audit-logs', id] });
@@ -447,12 +449,26 @@ export default function TenantDetailPage() {
 
       <ActionModal
         isOpen={!!pendingStatus}
-        onClose={() => setPendingStatus(null)}
+        onClose={() => {
+          setPendingStatus(null);
+          setStatusReason('');
+        }}
         onConfirm={() => {
           if (!pendingStatus) return;
-          statusMutation.mutate(pendingStatus);
+          statusMutation.mutate({
+            status: pendingStatus,
+            reason: statusReason.trim() || undefined,
+          });
           setPendingStatus(null);
+          setStatusReason('');
         }}
+        reason={statusReason}
+        onReasonChange={setStatusReason}
+        reasonPlaceholder={
+          pendingStatus === 'Suspended'
+            ? 'e.g. Pending invoice / policy hold'
+            : 'e.g. Payment received / trial converted'
+        }
         variant={pendingStatus === 'Suspended' ? 'warning' : 'success'}
         title={
           pendingStatus === 'Suspended'
