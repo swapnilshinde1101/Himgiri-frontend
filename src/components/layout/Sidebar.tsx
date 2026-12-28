@@ -39,7 +39,7 @@ export default function Sidebar({ isOpen, onClose, isCollapsed }: SidebarProps) 
     queryKey: ['lowStockCount'],
     queryFn: () => inventoryService.getLowStock(),
     refetchInterval: 30000,
-    enabled: !!user,
+    enabled: !!user && !isPlatformRoute,
   });
   const lowStockCount = lowStockData?.data?.length || 0;
 
@@ -47,11 +47,11 @@ export default function Sidebar({ isOpen, onClose, isCollapsed }: SidebarProps) 
     queryKey: ['dashboardStats'],
     queryFn: () => inventoryService.getDashboardStats(),
     refetchInterval: 30000,
-    enabled: !!user,
+    enabled: !!user && !isPlatformRoute,
   });
   const pendingOrdersCount = statsData?.data?.pendingOrders || 0;
 
-  const menuItems = [
+  const tenantMenuItems = [
     { 
       label: 'Dashboard', 
       path: '/admin/dashboard', 
@@ -87,34 +87,35 @@ export default function Sidebar({ isOpen, onClose, isCollapsed }: SidebarProps) 
       roles: ['SuperAdmin'],
       permissions: ['settings:view', 'settings:manage', 'staff:manage']
     },
-    ...(user?.isPlatformSuperAdmin
-      ? [
-          {
-            label: 'Platform',
-            path: '/platform/dashboard',
-            icon: LayoutDashboard,
-            roles: ['SuperAdmin'],
-            permissions: [],
-          },
-          {
-            label: 'Organizations',
-            path: '/platform/tenants',
-            icon: Building2,
-            roles: ['SuperAdmin'],
-            permissions: [],
-          },
-          {
-            label: 'Platform Settings',
-            path: '/platform/settings',
-            icon: Sparkles,
-            roles: ['SuperAdmin'],
-            permissions: [],
-          },
-        ]
-      : []),
   ];
 
-  const filteredMenu = menuItems.filter(item => {
+  const platformMenuItems = [
+    {
+      label: 'Platform Overview',
+      path: '/platform/dashboard',
+      icon: LayoutDashboard,
+      roles: ['SuperAdmin'],
+      permissions: [],
+    },
+    {
+      label: 'Organizations',
+      path: '/platform/tenants',
+      icon: Building2,
+      roles: ['SuperAdmin'],
+      permissions: [],
+    },
+    {
+      label: 'Platform Settings',
+      path: '/platform/settings',
+      icon: Sparkles,
+      roles: ['SuperAdmin'],
+      permissions: [],
+    },
+  ];
+
+  const filteredMenu = isPlatformRoute
+    ? (user?.isPlatformSuperAdmin ? platformMenuItems : [])
+    : tenantMenuItems.filter(item => {
     if (!user) return false;
     
     // 1. Permission-based grant (handles custom user overrides seamlessly)
@@ -242,7 +243,9 @@ export default function Sidebar({ isOpen, onClose, isCollapsed }: SidebarProps) 
                 {!isCollapsed && (
                     <div className="overflow-hidden animate-in fade-in duration-500">
                       <p className="text-sm font-bold text-gray-900 truncate">{user?.name}</p>
-                      <p className="text-[10px] uppercase tracking-widest text-himgiri-secondary-dark/50 font-black">{user?.role}</p>
+                      <p className="text-[10px] uppercase tracking-widest text-himgiri-secondary-dark/50 font-black">
+                        {isPlatformRoute ? 'Platform Admin' : user?.role}
+                      </p>
                     </div>
                 )}
               </div>

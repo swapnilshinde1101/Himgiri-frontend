@@ -32,7 +32,7 @@ export default function AdminLoginPage() {
       const user = await authService.login(data);
       setUser(user);
       toast.success(`Welcome, ${user.name}`);
-      navigate('/admin/dashboard');
+      navigate(user.isPlatformSuperAdmin ? '/platform/dashboard' : '/admin/dashboard');
     } catch (err: any) {
       toast.error(err?.response?.data?.message ?? 'Invalid email or password.');
     } finally {
