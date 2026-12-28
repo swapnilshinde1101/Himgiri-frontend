@@ -1,17 +1,32 @@
 import React, { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
+import { Helmet } from 'react-helmet-async';
 import Sidebar from './Sidebar';
 import Header from './Header';
 import Footer from './Footer';
+import { useAuthStore } from '../../store/authStore';
+import { usePlatformBranding } from '../../hooks/usePlatformBranding';
 
 import LoadingSpinner from '../shared/LoadingSpinner';
 
 export default function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const { pathname } = useLocation();
+  const orgName = useAuthStore((s) => s.user?.activeOrganizationName);
+  const { appName, branding } = usePlatformBranding();
+  const pageTitle = pathname.startsWith('/platform')
+    ? `${appName} — Platform`
+    : orgName
+      ? `${orgName} — ${appName}`
+      : appName;
 
   return (
     <div className="flex h-screen bg-gray-50 overflow-hidden text-gray-900">
+      <Helmet>
+        <title>{pageTitle}</title>
+        {branding.faviconUrl && <link rel="icon" href={branding.faviconUrl} />}
+      </Helmet>
       {/* Sidebar - Desktop and Mobile handled via props */}
       <Sidebar 
         isOpen={sidebarOpen} 
@@ -34,7 +49,7 @@ export default function AdminLayout() {
             </React.Suspense>
           </div>
           
-          {/* <Footer /> */}
+          <Footer />
         </main>
       </div>
     </div>

@@ -8,12 +8,15 @@ import type {
   OrganizationStatus,
   PaymentSettings,
   PlatformDashboard,
+  PlatformSettings,
   PlatformTenantDetail,
   PlatformTenantSummary,
+  PublicPlatformBranding,
   PublicTenantInfo,
   TenantSubscriptionAuditLog,
   TenantUsage,
   UpdatePaymentSettingsRequest,
+  UpdatePlatformSettingsRequest,
   UpdateTenantRequest,
   UpdateWhatsAppSettingsRequest,
   WhatsAppSettings,
@@ -43,6 +46,17 @@ export const tenantService = {
     );
     if (data.statusCode !== 200 || !data.data) {
       throw new Error(data.message || 'Store not found.');
+    }
+    return data.data;
+  },
+
+  getPublicPlatformBranding: async (): Promise<PublicPlatformBranding> => {
+    const { data } = await api.get<ApiResponse<PublicPlatformBranding>>(
+      '/public/platform-branding',
+      { skipGlobalToast: true, skipAuthRefresh: true, skipTenantHeader: true }
+    );
+    if (data.statusCode !== 200 || !data.data) {
+      throw new Error(data.message || 'Failed to load platform branding.');
     }
     return data.data;
   },
@@ -103,6 +117,18 @@ export const tenantService = {
     getDashboard: async (): Promise<PlatformDashboard> => {
       const { data } = await api.get<ApiResponse<PlatformDashboard>>('/platform/dashboard');
       if (data.statusCode !== 200 || !data.data) throw new Error(data.message || 'Failed to load platform dashboard.');
+      return data.data;
+    },
+
+    getSettings: async (): Promise<PlatformSettings> => {
+      const { data } = await api.get<ApiResponse<PlatformSettings>>('/platform/settings');
+      if (data.statusCode !== 200 || !data.data) throw new Error(data.message || 'Failed to load platform settings.');
+      return data.data;
+    },
+
+    updateSettings: async (payload: UpdatePlatformSettingsRequest): Promise<PlatformSettings> => {
+      const { data } = await api.put<ApiResponse<PlatformSettings>>('/platform/settings', payload);
+      if (data.statusCode !== 200 || !data.data) throw new Error(data.message || 'Failed to save platform settings.');
       return data.data;
     },
 
